@@ -178,6 +178,7 @@ export function WorkspaceSetupWizard() {
   const [apiJsonText, setApiJsonText] = useState<string>(SAMPLE_JSON_TEMPLATE);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [importWarnings, setImportWarnings] = useState<readonly string[]>([]);
 
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -194,6 +195,7 @@ export function WorkspaceSetupWizard() {
       setErrorMessage(outcome.error);
       return;
     }
+    setImportWarnings(outcome.warnings);
     const sandboxWs: WorkspaceDataset = {
       ...outcome.workspace,
       isDemo: false,
@@ -207,6 +209,7 @@ export function WorkspaceSetupWizard() {
   const submitToApi = async (body: Record<string, unknown>) => {
     setSubmitting(true);
     setErrorMessage(null);
+    setImportWarnings([]);
 
     // No-signup Demo Sandbox Mode: run full deterministic parser locally in browser
     if (!isAuthenticated) {
@@ -245,6 +248,7 @@ export function WorkspaceSetupWizard() {
       });
       const data = (await response.json()) as {
         workspace?: WorkspaceDataset;
+        warnings?: readonly string[];
         error?: string;
       };
 
@@ -255,6 +259,9 @@ export function WorkspaceSetupWizard() {
         return;
       }
 
+      if (data.warnings?.length) {
+        setImportWarnings(data.warnings);
+      }
       saveCustomWorkspace(data.workspace);
       router.push(`/?workspace=${encodeURIComponent(data.workspace.slug)}`);
     } catch {
@@ -265,6 +272,10 @@ export function WorkspaceSetupWizard() {
   };
 
   const handleManualSubmit = () => {
+    if (!manualRows.some((r) => r.title.trim().length > 0)) {
+      setErrorMessage("Enter a task title for at least one row before analyzing.");
+      return;
+    }
     const tasks: SimpleTaskRow[] = manualRows.map((row) => ({
       id: row.id.trim() || undefined,
       project: row.project,
@@ -275,8 +286,9 @@ export function WorkspaceSetupWizard() {
       role: row.role,
       approver: row.approver || undefined,
       approvalTier: row.approvalTier,
-      blockedHours: Number(row.blockedHours) || 0,
-      approvalWaitHours: Number(row.approvalWaitHours) || 0,
+      blockedHours: row.blockedHours === "" ? 0 : Number(row.blockedHours),
+      approvalWaitHours:
+        row.approvalWaitHours === "" ? 0 : Number(row.approvalWaitHours),
       dependsOn: row.dependsOn
         ? row.dependsOn
             .split(/[;,]/)
@@ -509,6 +521,20 @@ export function WorkspaceSetupWizard() {
             className="mt-4 rounded-xl border border-[#F1C9C0] bg-[#FDF1EE] px-4 py-2.5 text-xs font-medium text-[#A52E18]"
           >
             {errorMessage}
+          </div>
+        ) : null}
+
+        {importWarnings.length > 0 ? (
+          <div
+            role="status"
+            className="mt-4 rounded-xl border border-[#E9D7B0] bg-[#FDF6E7] px-4 py-2.5 text-xs text-[#7A5411]"
+          >
+            <p className="font-semibold">Import cleanup notes:</p>
+            <ul className="mt-1 list-disc pl-4">
+              {importWarnings.map((w) => (
+                <li key={w}>{w}</li>
+              ))}
+            </ul>
           </div>
         ) : null}
 

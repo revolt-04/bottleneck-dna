@@ -31,6 +31,91 @@ export interface ImportError {
 
 export type ParseImportOutcome = ImportResult | ImportError;
 
+export const MAX_IMPORT_TASKS = 500;
+export const MAX_HOURS_PER_TASK = 10_000;
+
+function sanitizeText(raw: string | undefined, maxLen = 160): string {
+  if (!raw) return "";
+  return raw
+    .replace(/[\u0000-\u001F\u007F]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLen);
+}
+
+function clampHours(
+  raw: unknown,
+  label: string,
+  rowNum: number,
+  warnings: string[]
+): number {
+  if (raw === undefined || raw === null || raw === "") return 0;
+  const num = typeof raw === "number" ? raw : Number(String(raw).trim());
+  if (!Number.isFinite(num)) {
+    warnings.push(`Row ${rowNum}: invalid ${label} reset to 0h.`);
+    return 0;
+  }
+  if (num < 0) {
+    warnings.push(`Row ${rowNum}: negative ${label} (${num}h) clamped to 0h.`);
+    return 0;
+  }
+  if (num > MAX_HOURS_PER_TASK) {
+    warnings.push(
+      `Row ${rowNum}: ${label} (${num}h) capped at ${MAX_HOURS_PER_TASK}h.`
+    );
+    return MAX_HOURS_PER_TASK;
+  }
+  return Math.round(num * 10) / 10;
+}
+
+/**
+ * Deterministically removes back-edges that would form a cycle in task dependencies
+ * so downstream graph layout and cascade traversals remain guaranteed DAGs.
+ */
+function breakDependencyCycles(tasks: Task[], warnings: string[]): Task[] {
+  const depsById = new Map<string, string[]>();
+  for (const t of tasks) {
+    depsById.set(t.id, [...t.dependsOnTaskIds]);
+  }
+
+  const state = new Map<string, "visiting" | "visited">();
+
+  const dfs = (nodeId: string) => {
+    state.set(nodeId, "visiting");
+    const deps = depsById.get(nodeId) ?? [];
+    const kept: string[] = [];
+
+    for (const depId of deps) {
+      if (!depsById.has(depId)) continue;
+      const depState = state.get(depId);
+      if (depState === "visiting") {
+        warnings.push(
+          `Removed circular dependency (${nodeId} → ${depId}) to keep workflow acyclic.`
+        );
+        continue;
+      }
+      kept.push(depId);
+      if (!depState) {
+        dfs(depId);
+      }
+    }
+
+    depsById.set(nodeId, kept);
+    state.set(nodeId, "visited");
+  };
+
+  for (const t of tasks) {
+    if (!state.has(t.id)) {
+      dfs(t.id);
+    }
+  }
+
+  return tasks.map((t) => ({
+    ...t,
+    dependsOnTaskIds: depsById.get(t.id) ?? [],
+  }));
+}
+
 export const SAMPLE_CSV_TEMPLATE = `task_id,project,client,title,status,priority,assignee,role,approver,approval_tier,blocked_hours,approval_wait_hours,depends_on,due_date
 T-1,Festive Launch,Aarohi Foods,Master visual concept,waiting_approval,critical,Aarav Mehta,Senior Designer,Rohan Deshmukh,strategic,28,32,,2026-12-15
 T-2,Festive Launch,Aarohi Foods,Social ad resizes,waiting_approval,high,Neha Joshi,Visual Designer,Rohan Deshmukh,routine,22,26,,2026-12-16
@@ -226,14 +311,20 @@ export function buildWorkspaceFromRows(
   rows: readonly SimpleTaskRow[],
   meta: ImportMeta
 ): ParseImportOutcome {
-  const agencyName = meta.agencyName.trim();
+  const agencyName = sanitizeText(meta.agencyName, 120);
   if (agencyName.length < 2) {
-    return { ok: false, error: "Please enter an agency or workspace name." };
+    return { ok: false, error: "Please enter an agency or workspace name (at least 2 characters)." };
   }
   if (rows.length === 0) {
     return {
       ok: false,
       error: "Add or upload at least one task before creating your workspace.",
+    };
+  }
+  if (rows.length > MAX_IMPORT_TASKS) {
+    return {
+      ok: false,
+      error: `Import exceeds the ${MAX_IMPORT_TASKS}-task limit per workspace (${rows.length} rows provided).`,
     };
   }
 
@@ -246,13 +337,14 @@ export function buildWorkspaceFromRows(
     roleRaw?: string,
     isApprover = false
   ): TeamMember => {
-    const name = nameRaw.trim() || "Unassigned Member";
+    const name = sanitizeText(nameRaw, 80) || "Unassigned Member";
     const key = name.toLowerCase();
     const existing = memberByKey.get(key);
     if (existing) return existing;
 
     const role =
-      roleRaw?.trim() || (isApprover ? "Founder / Approver" : "Team Member");
+      sanitizeText(roleRaw, 80) ||
+      (isApprover ? "Founder / Approver" : "Team Member");
     const lowerRole = role.toLowerCase();
     const authority = lowerRole.includes("founder") || lowerRole.includes("ceo")
       ? "founder"
@@ -276,7 +368,7 @@ export function buildWorkspaceFromRows(
   };
 
   const ensureProject = (projectRaw: string, clientRaw?: string): Project => {
-    const name = projectRaw.trim() || "General Operations";
+    const name = sanitizeText(projectRaw, 100) || "General Operations";
     const key = name.toLowerCase();
     const existing = projectByKey.get(key);
     if (existing) return existing;
@@ -284,7 +376,7 @@ export function buildWorkspaceFromRows(
     const project: Project = {
       id: `usr-prj-${slugify(name) || projectByKey.size + 1}`,
       name,
-      client: clientRaw?.trim() || name,
+      client: sanitizeText(clientRaw, 100) || name,
       status: "on_track",
       dueDate: "2026-12-20",
       projectManagerId: "",
@@ -294,47 +386,67 @@ export function buildWorkspaceFromRows(
     return project;
   };
 
-  // First pass: assign deterministic task IDs and create referenced entities
+  // First pass: assign unique deterministic task IDs and map raw IDs
   const rawTaskIdToCanonical = new Map<string, string>();
+  const canonicalTaskIdsByRow: string[] = [];
+  const usedCanonicalIds = new Set<string>();
+
   rows.forEach((r, idx) => {
-    const rawId = r.id?.trim() || `T-${idx + 1}`;
-    rawTaskIdToCanonical.set(rawId, `usr-tsk-${slugify(rawId) || idx + 1}`);
+    const rawId = sanitizeText(r.id, 40) || `T-${idx + 1}`;
+    let candidate = `usr-tsk-${slugify(rawId) || idx + 1}`;
+    if (usedCanonicalIds.has(candidate)) {
+      candidate = `${candidate}-${idx + 1}`;
+      warnings.push(
+        `Row ${idx + 1}: duplicate task ID "${rawId}" renamed to unique ID.`
+      );
+    }
+    usedCanonicalIds.add(candidate);
+    canonicalTaskIdsByRow.push(candidate);
+    if (!rawTaskIdToCanonical.has(rawId)) {
+      rawTaskIdToCanonical.set(rawId, candidate);
+    }
   });
 
   const referenceDate = new Date().toISOString().slice(0, 10);
-  const tasks: Task[] = [];
+  const rawTasks: Task[] = [];
   const approvals: ApprovalRecord[] = [];
   const events: BlockEventRecord[] = [];
 
   rows.forEach((row, idx) => {
-    const title = row.title.trim();
+    const title = sanitizeText(row.title, 180);
     if (!title) {
       warnings.push(`Row ${idx + 1} skipped because task title was empty.`);
       return;
     }
 
-    const rawId = row.id?.trim() || `T-${idx + 1}`;
-    const taskId = rawTaskIdToCanonical.get(rawId) ?? `usr-tsk-${idx + 1}`;
+    const taskId = canonicalTaskIdsByRow[idx] ?? `usr-tsk-${idx + 1}`;
     const project = ensureProject(row.project, row.client);
     const assignee = ensureMember(row.assignee, row.role, false);
-    const approverName = row.approver?.trim();
+    const approverName = sanitizeText(row.approver, 80);
     const approver = approverName
       ? ensureMember(approverName, undefined, true)
       : null;
 
     const status = normalizeStatus(row.status);
     const priority = normalizePriority(row.priority);
-    const blockedHours = Math.max(0, Number(row.blockedHours ?? 0) || 0);
-    const approvalWaitHours = Math.max(
-      0,
-      Number(row.approvalWaitHours ?? 0) || 0
+    const blockedHours = clampHours(
+      row.blockedHours,
+      "blocked hours",
+      idx + 1,
+      warnings
+    );
+    const approvalWaitHours = clampHours(
+      row.approvalWaitHours,
+      "approval wait hours",
+      idx + 1,
+      warnings
     );
     const requiresApproval = Boolean(approver) || status === "waiting_approval";
     const approvalTier = requiresApproval
       ? normalizeTier(row.approvalTier)
       : null;
     const approvalStage = requiresApproval
-      ? row.approvalStage?.trim() ||
+      ? sanitizeText(row.approvalStage, 80) ||
         (approvalTier === "strategic"
           ? "Strategic Sign-Off"
           : approvalTier === "legal"
@@ -343,16 +455,16 @@ export function buildWorkspaceFromRows(
       : null;
 
     const mappedDeps = (row.dependsOn ?? [])
-      .map((d) => rawTaskIdToCanonical.get(d.trim()))
+      .map((d) => rawTaskIdToCanonical.get(sanitizeText(d, 40)))
       .filter((id): id is string => Boolean(id && id !== taskId));
 
-    tasks.push({
+    rawTasks.push({
       id: taskId,
       projectId: project.id,
       title,
       status,
       priority,
-      dueDate: row.dueDate?.trim() || "2026-12-20",
+      dueDate: sanitizeText(row.dueDate, 24) || "2026-12-20",
       assigneeId: assignee.id,
       dependsOnTaskIds: Array.from(new Set(mappedDeps)),
       requiresApproval,
@@ -400,12 +512,14 @@ export function buildWorkspaceFromRows(
     }
   });
 
-  if (tasks.length === 0) {
+  if (rawTasks.length === 0) {
     return {
       ok: false,
       error: "No valid tasks were found. Make sure each row has a task title.",
     };
   }
+
+  const tasks = breakDependencyCycles(rawTasks, warnings);
 
   const members = Array.from(memberByKey.values());
   const defaultPmId =
@@ -424,7 +538,7 @@ export function buildWorkspaceFromRows(
     };
   });
 
-  const city = meta.city?.trim() || "Mumbai";
+  const city = sanitizeText(meta.city, 80) || "Mumbai";
   const slug = `custom-${slugify(agencyName) || "workspace"}`;
 
   const workspace: WorkspaceDataset = {
@@ -525,8 +639,14 @@ export function parseCsvToWorkspace(
       role: get(iRole) || undefined,
       approver: get(iApprover) || undefined,
       approvalTier: get(iTier) || undefined,
-      blockedHours: Number(get(iBlockedHrs)) || 0,
-      approvalWaitHours: Number(get(iWaitHrs)) || 0,
+      blockedHours:
+        cols[iBlockedHrs] !== undefined && cols[iBlockedHrs] !== ""
+          ? Number(get(iBlockedHrs))
+          : 0,
+      approvalWaitHours:
+        cols[iWaitHrs] !== undefined && cols[iWaitHrs] !== ""
+          ? Number(get(iWaitHrs))
+          : 0,
       dependsOn,
       dueDate: get(iDue) || undefined,
     };
@@ -613,8 +733,14 @@ export function parseJsonToWorkspace(
         typeof t.approvalTier === "string" ? t.approvalTier : undefined,
       approvalStage:
         typeof t.approvalStage === "string" ? t.approvalStage : undefined,
-      blockedHours: Number(t.blockedHours ?? 0) || 0,
-      approvalWaitHours: Number(t.approvalWaitHours ?? 0) || 0,
+      blockedHours:
+        t.blockedHours !== undefined && t.blockedHours !== null
+          ? Number(t.blockedHours)
+          : 0,
+      approvalWaitHours:
+        t.approvalWaitHours !== undefined && t.approvalWaitHours !== null
+          ? Number(t.approvalWaitHours)
+          : 0,
       dependsOn: deps,
       dueDate: typeof t.dueDate === "string" ? t.dueDate : undefined,
     };
