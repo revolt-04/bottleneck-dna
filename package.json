@@ -7,11 +7,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test tests/engine.test.ts tests/auth-validation.test.ts"
+    "test": "node --test tests/engine.test.ts tests/auth-validation.test.ts tests/intelligence.test.ts tests/graph.test.ts tests/actions.test.ts tests/workspaces.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
+    "@xyflow/react": "^13.0.3",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"

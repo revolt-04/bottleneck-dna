@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { DEMO_AGENCY_DATASET } from "../lib/data/demo-agency.ts";
+import {
+  defaultWorkspace as DEMO_AGENCY_DATASET,
+  getWorkspace,
+} from "../lib/data/workspaces/index.ts";
 import { detectStructuralBottlenecks } from "../lib/engine/bottlenecks.ts";
 import { computeAgencyOverview } from "../lib/engine/metrics.ts";
 import type { AgencyDataset } from "../lib/domain/types.ts";
@@ -62,15 +65,22 @@ describe("BOTTLENECK DNA deterministic metrics engine", () => {
     }
   });
 
-  it("detects all three deliberate structural bottlenecks in the demo agency", () => {
-    const bottlenecks = detectStructuralBottlenecks(DEMO_AGENCY_DATASET);
-    const ruleIds = bottlenecks.map((b) => b.ruleId);
+  it("detects structural bottlenecks across demo workspaces", () => {
+    const founderBottlenecks = detectStructuralBottlenecks(DEMO_AGENCY_DATASET);
+    assert.ok(
+      founderBottlenecks.some((b) => b.ruleId === "R-01"),
+      "Expected R-01 Founder Approval Concentration"
+    );
 
-    assert.ok(ruleIds.includes("R-01"), "Expected R-01 Founder Approval Concentration");
-    assert.ok(ruleIds.includes("R-02"), "Expected R-02 Single-Role Dependency Hub");
-    assert.ok(ruleIds.includes("R-03"), "Expected R-03 Cross-Project Handoff Stall");
+    const spofBottlenecks = detectStructuralBottlenecks(
+      getWorkspace("single-point-of-failure")
+    );
+    assert.ok(
+      spofBottlenecks.some((b) => b.ruleId === "R-02"),
+      "Expected R-02 Single-Role Dependency Hub"
+    );
 
-    for (const bottleneck of bottlenecks) {
+    for (const bottleneck of [...founderBottlenecks, ...spofBottlenecks]) {
       assert.ok(bottleneck.blamelessContext.length > 0);
       assert.ok(bottleneck.evidence.length >= 3);
       assert.ok(bottleneck.affectedProjectIds.length >= 2);

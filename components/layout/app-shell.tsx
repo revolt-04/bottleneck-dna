@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { logoutAction } from "@/app/auth/actions";
 import {
   QuickSearch,
@@ -15,21 +15,12 @@ import {
   NavIcon,
   ShieldCheckIcon,
 } from "@/components/ui/icons";
-import { PRIMARY_NAV_ITEMS, UPCOMING_NAV_ITEMS } from "@/lib/navigation";
-
-interface SidebarPulseItem {
-  readonly label: string;
-  readonly value: string;
-}
+import { useWorkspace } from "@/components/workspace/workspace-provider";
+import { WorkspaceSwitcher } from "@/components/workspace/workspace-switcher";
+import { PRIMARY_NAV_ITEMS } from "@/lib/navigation";
 
 interface AppShellProps {
-  agencyName: string;
-  agencyType: string;
-  reportingWindowLabel: string;
-  dataLabel: "Demo data" | "Live workspace";
-  bottleneckCount: number;
-  pulseItems: readonly SidebarPulseItem[];
-  searchItems: readonly SearchableItem[];
+  isAuthenticated: boolean;
   userDisplayName: string;
   userEmail: string;
   children: ReactNode;
@@ -38,24 +29,20 @@ interface AppShellProps {
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "U";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return `${parts[0]![0]}${parts[parts.length - 1]![0]}`.toUpperCase();
 }
 
 export function AppShell({
-  agencyName,
-  agencyType,
-  reportingWindowLabel,
-  dataLabel,
-  bottleneckCount,
-  pulseItems,
-  searchItems,
+  isAuthenticated,
   userDisplayName,
   userEmail,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { workspace, overview, intelligence, buildWorkspaceHref } =
+    useWorkspace();
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -68,12 +55,65 @@ export function AppShell({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [mobileMenuOpen]);
 
+  const pulseItems = useMemo(
+    () => [
+      {
+        label: "Unique blocked tasks",
+        value: `${intelligence.impact.totalBlockedTasks}/${overview.summary.activeTasks}`,
+      },
+      {
+        label: intelligence.impact.hasOverlappingIntervals
+          ? "Merged blocked hrs"
+          : "Unique blocked hrs",
+        value: `${intelligence.impact.totalBlockedHours}h`,
+      },
+      {
+        label: "Affected projects",
+        value: `${intelligence.impact.affectedProjects}/${intelligence.impact.totalProjects}`,
+      },
+      {
+        label: "Capacity exposure",
+        value: `${intelligence.impact.capacityExposurePct}%`,
+      },
+    ],
+    [intelligence, overview]
+  );
+
+  const searchItems = useMemo<SearchableItem[]>(
+    () => [
+      ...intelligence.findings.slice(0, 8).map((finding) => ({
+        id: finding.id,
+        title: `${finding.detectionRule.ruleId}: ${finding.title}`,
+        subtitle: `${finding.severity} · ${finding.impact.blockedHours}h across ${finding.impact.affectedProjects} projects`,
+        category: "Bottleneck" as const,
+        href: buildWorkspaceHref("/intelligence"),
+      })),
+      ...workspace.projects.map((project) => ({
+        id: project.id,
+        title: project.name,
+        subtitle: `${project.client} · ${project.category}`,
+        category: "Project" as const,
+        href: buildWorkspaceHref("/dependency-map"),
+      })),
+      ...workspace.tasks.slice(0, 20).map((task) => ({
+        id: task.id,
+        title: task.title,
+        subtitle: `${task.id} · ${task.status.replace("_", " ")} (${task.blockedHours}h blocked)`,
+        category: "Task" as const,
+        href: buildWorkspaceHref("/data"),
+      })),
+    ],
+    [intelligence.findings, workspace.projects, workspace.tasks, buildWorkspaceHref]
+  );
+
+  const bottleneckCount = intelligence.findings.length;
+
   const navContent = (
     <div className="flex h-full flex-col justify-between gap-6">
       <div className="space-y-6">
         {/* Brand Header */}
         <Link
-          href="/"
+          href={buildWorkspaceHref("/")}
           onClick={() => setMobileMenuOpen(false)}
           className="flex items-center gap-2.5 px-2 py-1"
         >
@@ -99,7 +139,7 @@ export function AppShell({
             return (
               <Link
                 key={item.href}
-                href={item.href}
+                href={buildWorkspaceHref(item.href)}
                 onClick={() => setMobileMenuOpen(false)}
                 aria-current={isActive ? "page" : undefined}
                 className={`group flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-sm transition-all ${
@@ -117,10 +157,14 @@ export function AppShell({
                   />
                   <span className="truncate">{item.label}</span>
                 </span>
-                {item.href === "/" && bottleneckCount > 0 ? (
+                {item.href === "/" ? (
                   <span
-                    className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#171614] px-1.5 font-mono text-[11px] font-semibold text-white"
-                    title={`${bottleneckCount} active structural bottlenecks`}
+                    className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[11px] font-semibold ${
+                      bottleneckCount > 0
+                        ? "bg-[#171614] text-white"
+                        : "bg-[#EDF7F3] text-[#115E4D]"
+                    }`}
+                    title={`${bottleneckCount} detected findings`}
                   >
                     {bottleneckCount}
                   </span>
@@ -130,7 +174,7 @@ export function AppShell({
           })}
         </nav>
 
-        {/* Live Structural Pulse (mirrors Image 2's clean secondary info list) */}
+        {/* Live Structural Pulse */}
         <div className="space-y-2">
           <p className="px-3 text-[11px] font-medium text-[#7A7368]">
             Agency Pulse
@@ -149,37 +193,15 @@ export function AppShell({
             ))}
           </ul>
         </div>
-
-        {/* Upcoming Modules (honest, non-clickable roadmap indicators) */}
-        <div className="space-y-1" aria-label="Upcoming modules">
-          <p className="px-3 pb-1 text-[11px] font-medium text-[#7A7368]">
-            Upcoming
-          </p>
-          {UPCOMING_NAV_ITEMS.map((item) => (
-            <div
-              key={item.label}
-              aria-disabled="true"
-              className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs text-[#8A8276]"
-            >
-              <span className="flex min-w-0 items-center gap-2.5">
-                <NavIcon name={item.icon} className="h-3.5 w-3.5 shrink-0 opacity-70" />
-                <span className="truncate">{item.label}</span>
-              </span>
-              <span className="shrink-0 rounded-full border border-[#DDD6C8] bg-[#F5F1E8] px-2 py-0.5 font-mono text-[10px] font-medium text-[#6A645C]">
-                {item.phaseLabel}
-              </span>
-            </div>
-          ))}
-        </div>
       </div>
 
-      {/* Bottom User Profile & Sign Out (Image 2 style) */}
+      {/* Bottom Workspace Card & User Profile */}
       <div className="space-y-3 border-t border-[#DFD8CA] pt-4">
         <div className="flex items-start gap-2 rounded-xl bg-white/65 px-3 py-2.5 text-[11px] leading-relaxed text-[#5E584F]">
           <ShieldCheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0E5E6F]" />
           <p>
-            Viewing <strong className="text-[#171614]">{agencyName}</strong> (
-            {dataLabel}).
+            Viewing <strong className="text-[#171614]">{workspace.name}</strong>{" "}
+            ({workspace.dataLabel}).
           </p>
         </div>
 
@@ -196,14 +218,23 @@ export function AppShell({
             </div>
           </div>
 
-          <form action={logoutAction}>
-            <button
-              type="submit"
+          {isAuthenticated ? (
+            <form action={logoutAction}>
+              <button
+                type="submit"
+                className="shrink-0 rounded-lg border border-[#D8D0C0] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#171614] transition-colors hover:bg-[#171614] hover:text-[#FAF8F4]"
+              >
+                Sign out
+              </button>
+            </form>
+          ) : (
+            <Link
+              href="/login"
               className="shrink-0 rounded-lg border border-[#D8D0C0] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#171614] transition-colors hover:bg-[#171614] hover:text-[#FAF8F4]"
             >
-              Sign out
-            </button>
-          </form>
+              Sign in
+            </Link>
+          )}
         </div>
       </div>
     </div>
@@ -218,7 +249,7 @@ export function AppShell({
         Skip to main content
       </a>
 
-      {/* Desktop Warm-Sand Sidebar (Image 2 style) */}
+      {/* Desktop Warm-Sand Sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-[#E2DACB] bg-[#EDE7DC] px-4 py-6 lg:block">
         {navContent}
       </aside>
@@ -256,8 +287,8 @@ export function AppShell({
       {/* Main Content Area */}
       <div className="flex min-h-screen flex-col lg:pl-64">
         <header className="sticky top-0 z-20 border-b border-[#EAE4D8] bg-[#FAF8F4]/90 backdrop-blur-md">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className="mx-auto flex max-w-6xl flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-6 lg:px-8">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
@@ -272,16 +303,17 @@ export function AppShell({
               <QuickSearch items={searchItems} />
             </div>
 
-            <div className="hidden shrink-0 items-center gap-2.5 sm:flex">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5D5B5] bg-[#FDF6E7] px-3 py-1 text-xs font-semibold text-[#7A5411]">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 sm:justify-end">
+              <WorkspaceSwitcher />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5D5B5] bg-[#FDF6E7] px-2.5 py-1 text-xs font-semibold text-[#7A5411]">
                 <span
                   className="h-1.5 w-1.5 rounded-full bg-[#DF8B17]"
                   aria-hidden="true"
                 />
-                {dataLabel}
+                {workspace.dataLabel}
               </span>
               <span className="hidden text-xs text-[#6A645C] xl:inline">
-                {reportingWindowLabel}
+                {workspace.reportingWindowLabel}
               </span>
             </div>
           </div>
@@ -297,13 +329,17 @@ export function AppShell({
         <footer className="border-t border-[#EAE4D8] bg-[#FAF8F4]">
           <div className="mx-auto flex max-w-6xl flex-col gap-1.5 px-4 py-4 text-xs text-[#6A645C] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
             <p>
-              <span className="font-semibold text-[#171614]">BOTTLENECK DNA</span>{" "}
-              · {agencyType}
+              <span className="font-semibold text-[#171614]">
+                BOTTLENECK DNA
+              </span>{" "}
+              · {workspace.name} ({workspace.tagline})
             </p>
             <p>
               Computed deterministically from{" "}
-              <span className="font-semibold text-[#171614]">{dataLabel}</span> —
-              every figure exposes its formula.
+              <span className="font-semibold text-[#171614]">
+                {workspace.dataLabel}
+              </span>{" "}
+              — ref date {workspace.referenceDate}.
             </p>
           </div>
         </footer>

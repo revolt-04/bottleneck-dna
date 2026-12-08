@@ -8,7 +8,41 @@ export type Department =
 
 export type ApprovalAuthority = "founder" | "project_manager" | "department_lead" | "none";
 
-export type ApprovalTier = "routine" | "strategic" | "client_signoff";
+export type ApprovalTier = "routine" | "strategic" | "legal" | "client_signoff";
+
+export type TaskPriority = "critical" | "high" | "medium" | "low";
+
+export interface DependencyRecord {
+  readonly id: string;
+  readonly fromTaskId: string;
+  readonly toTaskId: string;
+  readonly type: "blocks" | "depends_on";
+}
+
+export interface ApprovalRecord {
+  readonly id: string;
+  readonly taskId: string;
+  readonly projectId: string;
+  readonly approverId: string;
+  readonly type: ApprovalTier;
+  readonly stage: string;
+  readonly status: "pending" | "approved";
+  readonly requestedAt: string;
+  readonly decidedAt: string | null;
+  readonly waitHours: number;
+}
+
+export interface BlockEventRecord {
+  readonly id: string;
+  readonly taskId: string;
+  readonly projectId: string;
+  readonly stage: string;
+  readonly blockerId: string | null;
+  readonly startedAt: string;
+  readonly endedAt: string | null;
+  readonly durationHours: number;
+  readonly reason: string;
+}
 
 export type TaskStatus =
   | "completed"
@@ -33,6 +67,7 @@ export interface TeamMember {
   readonly department: Department;
   readonly weeklyCapacityHours: number;
   readonly approvalAuthority: ApprovalAuthority;
+  readonly backupMemberIds?: readonly string[];
 }
 
 export interface Project {
@@ -50,11 +85,14 @@ export interface Task {
   readonly projectId: string;
   readonly title: string;
   readonly status: TaskStatus;
+  readonly priority?: TaskPriority;
+  readonly dueDate?: string;
   readonly assigneeId: string;
   readonly dependsOnTaskIds: readonly string[];
   readonly requiresApproval: boolean;
   readonly approverId: string | null;
   readonly approvalTier: ApprovalTier | null;
+  readonly approvalStage?: string | null;
   readonly estimatedHours: number;
   readonly blockedHours: number;
   readonly approvalWaitHours: number;
@@ -70,9 +108,29 @@ export interface AgencyDataset {
   readonly isDemo: boolean;
   readonly dataLabel: "Demo data" | "Live workspace";
   readonly lastUpdatedIso: string;
+  readonly referenceDate?: string;
   readonly members: readonly TeamMember[];
   readonly projects: readonly Project[];
   readonly tasks: readonly Task[];
+  readonly dependencies?: readonly DependencyRecord[];
+  readonly approvals?: readonly ApprovalRecord[];
+  readonly events?: readonly BlockEventRecord[];
+}
+
+export interface WorkspaceDataset extends AgencyDataset {
+  readonly id: string;
+  readonly slug: string;
+  readonly name: string;
+  readonly tagline: string;
+  readonly scenarioTag: string;
+  readonly scenarioGuidance: string;
+  readonly accentColor: string;
+  readonly headcount: number;
+  readonly referenceDate: string;
+  readonly employees: readonly TeamMember[];
+  readonly dependencies: readonly DependencyRecord[];
+  readonly approvals: readonly ApprovalRecord[];
+  readonly events: readonly BlockEventRecord[];
 }
 
 export interface MetricCardData {

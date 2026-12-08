@@ -40,14 +40,8 @@ export function SignupForm({ supabaseConfigured }: SignupFormProps) {
           role="alert"
           className="mt-5 rounded-2xl border border-[#E9D7B0] bg-[#FDF6E7] px-4 py-3 text-xs leading-relaxed text-[#7A5411]"
         >
-          <p className="font-semibold">Supabase environment not configured</p>
-          <p className="mt-1">
-            Add <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-            <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to{" "}
-            <code className="font-mono">.env.local</code>, then run the SQL
-            migration in <code className="font-mono">supabase/migrations/</code>
-            .
-          </p>
+          Account registration is temporarily unavailable. Please try again
+          shortly.
         </div>
       ) : null}
 

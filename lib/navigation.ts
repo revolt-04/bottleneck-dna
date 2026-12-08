@@ -3,6 +3,7 @@ export type NavIconName =
   | "database"
   | "formula"
   | "radar"
+  | "network"
   | "sliders"
   | "checklist";
 
@@ -13,18 +14,36 @@ export interface NavItem {
   readonly icon: NavIconName;
 }
 
-export interface RoadmapNavItem {
-  readonly label: string;
-  readonly phaseLabel: string;
-  readonly icon: NavIconName;
-}
-
 export const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
   {
     href: "/",
     label: "Overview Dashboard",
     description: "Metrics, formulas & structural bottlenecks",
     icon: "dashboard",
+  },
+  {
+    href: "/intelligence",
+    label: "Bottleneck Intelligence",
+    description: "5-category detection, evidence & recommendations",
+    icon: "radar",
+  },
+  {
+    href: "/dependency-map",
+    label: "Dependency Map",
+    description: "Interactive roles, approvals, tasks & projects graph",
+    icon: "network",
+  },
+  {
+    href: "/simulator",
+    label: "What-If Simulator",
+    description: "Test delegation, backups & reassignments live",
+    icon: "sliders",
+  },
+  {
+    href: "/actions",
+    label: "Action Center",
+    description: "Prioritized interventions & evidence tracking",
+    icon: "checklist",
   },
   {
     href: "/data",
@@ -37,23 +56,5 @@ export const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
     label: "Rules & Formulas",
     description: "Deterministic math & blameless design",
     icon: "formula",
-  },
-];
-
-export const UPCOMING_NAV_ITEMS: readonly RoadmapNavItem[] = [
-  {
-    label: "Bottleneck Explorer",
-    phaseLabel: "Phase 2",
-    icon: "radar",
-  },
-  {
-    label: "What-If Simulator",
-    phaseLabel: "Phase 3",
-    icon: "sliders",
-  },
-  {
-    label: "Recommendations",
-    phaseLabel: "Phase 4",
-    icon: "checklist",
   },
 ];

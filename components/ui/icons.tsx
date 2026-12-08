@@ -171,6 +171,24 @@ export function NavIcon({
           <path d="M12 12 18.5 5.5" />
         </svg>
       );
+    case "network":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.8}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={className}
+          aria-hidden="true"
+        >
+          <circle cx="5" cy="6" r="2.5" />
+          <circle cx="5" cy="18" r="2.5" />
+          <circle cx="19" cy="12" r="2.5" />
+          <path d="M7.5 6.8 16.5 11.2M7.5 17.2l9-4.4" />
+        </svg>
+      );
     case "sliders":
       return (
         <svg

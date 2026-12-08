@@ -69,9 +69,9 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         <div className="relative z-10 flex items-center justify-between gap-4 border-t border-[#DDD5C6] pt-5 text-xs text-[#5E584F]">
           <span className="inline-flex items-center gap-1.5 font-medium text-[#171614]">
             <ShieldCheckIcon className="h-4 w-4 text-[#0E5E6F]" />
-            Protected by Supabase Auth &amp; RLS
+            Blameless structural diagnostics
           </span>
-          <span className="font-mono text-[11px]">PHASE 1</span>
+          <span className="font-mono text-[11px]">5–50 PERSON AGENCIES</span>
         </div>
       </aside>
 

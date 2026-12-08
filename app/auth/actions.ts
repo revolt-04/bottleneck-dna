@@ -53,8 +53,7 @@ export async function loginAction(
   if (!supabase) {
     return {
       status: "error",
-      message:
-        "Supabase Auth is not configured yet. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local.",
+      message: "Sign-in is temporarily unavailable. Please try again shortly.",
     };
   }
 
@@ -108,8 +107,7 @@ export async function signupAction(
   if (!supabase) {
     return {
       status: "error",
-      message:
-        "Supabase Auth is not configured yet. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local.",
+      message: "Sign-in is temporarily unavailable. Please try again shortly.",
     };
   }
 
