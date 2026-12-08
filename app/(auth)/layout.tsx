@@ -33,15 +33,15 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             <span className="h-px flex-1 bg-[#CFC7B9]" aria-hidden="true" />
           </div>
 
-          <h2 className="font-editorial text-4xl leading-[1.08] font-semibold text-[#171614] xl:text-[42px]">
+           <h2 className="font-editorial text-4xl leading-[1.08] font-semibold text-[#171614] xl:text-[42px]">
             See what is <span className="italic font-normal">actually</span>{" "}
-            slowing your agency down.
+            slowing your team down.
           </h2>
 
           <p className="text-sm leading-relaxed text-[#4C463E]">
-            Built for owners and managers of 5–50 person creative and marketing
-            agencies. Uncover hidden approval queues and single-role dependency
-            hubs using deterministic rules and visible formulas.
+            Built for 5–50 person industry studios, product teams, and campus
+            innovation cells. Uncover hidden approval queues and single-role
+            dependency hubs using deterministic rules and visible formulas.
           </p>
 
           <dl className="grid grid-cols-1 gap-3 pt-2">
@@ -71,7 +71,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             <ShieldCheckIcon className="h-4 w-4 text-[#0E5E6F]" />
             Blameless structural diagnostics
           </span>
-          <span className="font-mono text-[11px]">5–50 PERSON AGENCIES</span>
+          <span className="font-mono text-[11px]">CAMPUS &amp; INDUSTRY TEAMS</span>
         </div>
       </aside>
 

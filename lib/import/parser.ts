@@ -38,6 +38,14 @@ T-3,Festive Launch,Aarohi Foods,Landing page build,blocked,critical,Rahul Gaikwa
 T-4,App Onboarding,FinSetu,UX copy edits,waiting_approval,high,Zoya Khan,Copywriter,Rohan Deshmukh,routine,18,24,,2026-12-17
 T-5,App Onboarding,FinSetu,QA & launch pass,blocked,high,Anjali Nair,QA Specialist,,,12,0,T-4,2026-12-19`;
 
+export const CAMPUS_ECOSYSTEM_CSV_TEMPLATE = `task_id,project,client,title,status,priority,assignee,role,approver,approval_tier,blocked_hours,approval_wait_hours,depends_on,due_date
+C-1,Annual TechFest,Industry Partners,Sponsor MoU & budget sign-off,waiting_approval,critical,Siddharth Patil,Student Lead,Dr. Vivek Kulkarni (Founder & Dean),strategic,30,34,,2026-12-14
+C-2,Annual TechFest,Campus Ops,Auditorium AV & safety permit,waiting_approval,high,Tanvi Deshpande,Ops Coordinator,Dr. Vivek Kulkarni (Founder & Dean),routine,24,26,,2026-12-15
+C-3,Annual TechFest,Student Portal,Registration & team portal deploy,blocked,critical,Omkar Jadhav,Web Lead,,,20,0,C-1,2026-12-16
+C-4,Robotics Incubation,AICTE Lab Grant,IoT sensor kit purchase order,waiting_approval,critical,Pranav Shinde,Hardware Lead,Dr. Vivek Kulkarni (Founder & Dean),routine,26,28,,2026-12-15
+C-5,Robotics Incubation,AICTE Lab Grant,Prototype firmware integration,blocked,high,Riya Sawant,Embedded Lead,,,18,0,C-4,2026-12-18
+C-6,Industry Capstone,AutoTech Pune,NDA & mentor allocation approval,waiting_approval,medium,Kunal Bhosale,Project Coordinator,Dr. Vivek Kulkarni (Founder & Dean),routine,16,19,,2026-12-19`;
+
 export const SAMPLE_JSON_TEMPLATE = JSON.stringify(
   {
     agencyName: "Your Studio Name",

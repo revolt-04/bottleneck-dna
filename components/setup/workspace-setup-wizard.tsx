@@ -7,6 +7,7 @@ import { useWorkspace } from "@/components/workspace/workspace-provider";
 import type { WorkspaceDataset } from "@/lib/domain/types";
 import {
   buildWorkspaceFromRows,
+  CAMPUS_ECOSYSTEM_CSV_TEMPLATE,
   parseCsvToWorkspace,
   parseJsonToWorkspace,
   SAMPLE_CSV_TEMPLATE,
@@ -74,6 +75,79 @@ const INITIAL_MANUAL_ROWS: EditableTaskRow[] = [
     blockedHours: "18",
     approvalWaitHours: "0",
     dependsOn: "T-1",
+  },
+];
+
+const CAMPUS_PRESET_ROWS: EditableTaskRow[] = [
+  {
+    id: "C-1",
+    project: "Annual TechFest",
+    title: "Sponsor MoU & budget sign-off",
+    status: "waiting_approval",
+    priority: "critical",
+    assignee: "Siddharth Patil",
+    role: "Student Lead",
+    approver: "Dr. Vivek Kulkarni",
+    approvalTier: "strategic",
+    blockedHours: "30",
+    approvalWaitHours: "34",
+    dependsOn: "",
+  },
+  {
+    id: "C-2",
+    project: "Annual TechFest",
+    title: "Auditorium AV & safety permit",
+    status: "waiting_approval",
+    priority: "high",
+    assignee: "Tanvi Deshpande",
+    role: "Ops Coordinator",
+    approver: "Dr. Vivek Kulkarni",
+    approvalTier: "routine",
+    blockedHours: "24",
+    approvalWaitHours: "26",
+    dependsOn: "",
+  },
+  {
+    id: "C-3",
+    project: "Annual TechFest",
+    title: "Registration & team portal deploy",
+    status: "blocked",
+    priority: "critical",
+    assignee: "Omkar Jadhav",
+    role: "Web Lead",
+    approver: "",
+    approvalTier: "routine",
+    blockedHours: "20",
+    approvalWaitHours: "0",
+    dependsOn: "C-1",
+  },
+  {
+    id: "C-4",
+    project: "Robotics Incubation",
+    title: "IoT sensor kit purchase order",
+    status: "waiting_approval",
+    priority: "critical",
+    assignee: "Pranav Shinde",
+    role: "Hardware Lead",
+    approver: "Dr. Vivek Kulkarni",
+    approvalTier: "routine",
+    blockedHours: "26",
+    approvalWaitHours: "28",
+    dependsOn: "",
+  },
+  {
+    id: "C-5",
+    project: "Robotics Incubation",
+    title: "Prototype firmware integration",
+    status: "blocked",
+    priority: "high",
+    assignee: "Riya Sawant",
+    role: "Embedded Lead",
+    approver: "",
+    approvalTier: "routine",
+    blockedHours: "18",
+    approvalWaitHours: "0",
+    dependsOn: "C-4",
   },
 ];
 
@@ -301,8 +375,42 @@ export function WorkspaceSetupWizard() {
         </div>
       ) : null}
 
-      {/* Step 1: Agency Details */}
-      <section className="rounded-[22px] border border-[#E6E0D5] bg-white p-5">
+      {/* Step 1: Workspace Details + 1-Click Campus & Industry Templates */}
+      <section className="space-y-4 rounded-[22px] border border-[#E6E0D5] bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#EFEAE0] bg-[#FAF8F4] px-3.5 py-2.5 text-xs">
+          <span className="font-semibold text-[#171614]">
+            Quick-fill sample dataset:
+          </span>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setTab("manual");
+                setAgencyName("NMIET Innovation & TechFest Cell");
+                setCity("Pune");
+                setManualRows(CAMPUS_PRESET_ROWS);
+                setErrorMessage(null);
+              }}
+              className="rounded-full border border-[#0E5E6F]/30 bg-[#EFF7F9] px-3 py-1 font-semibold text-[#0E5E6F] transition-colors hover:bg-[#0E5E6F] hover:text-white"
+            >
+              Load Campus Ecosystem Sample
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTab("manual");
+                setAgencyName("Khar Creative Collective");
+                setCity("Mumbai");
+                setManualRows(INITIAL_MANUAL_ROWS);
+                setErrorMessage(null);
+              }}
+              className="rounded-full border border-[#DDD6C8] bg-white px-3 py-1 font-semibold text-[#171614] transition-colors hover:border-[#171614]"
+            >
+              Load Industry Studio Sample
+            </button>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label
@@ -570,6 +678,19 @@ export function WorkspaceSetupWizard() {
                   type="button"
                   onClick={() =>
                     downloadFile(
+                      "bottleneck-dna-campus-template.csv",
+                      CAMPUS_ECOSYSTEM_CSV_TEMPLATE,
+                      "text/csv"
+                    )
+                  }
+                  className="rounded-full border border-[#0E5E6F]/30 bg-[#EFF7F9] px-3 py-1 text-xs font-semibold text-[#0E5E6F] hover:bg-[#0E5E6F] hover:text-white"
+                >
+                  Campus CSV Template
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadFile(
                       "bottleneck-dna-template.csv",
                       SAMPLE_CSV_TEMPLATE,
                       "text/csv"
@@ -577,7 +698,7 @@ export function WorkspaceSetupWizard() {
                   }
                   className="rounded-full border border-[#DDD6C8] bg-[#FAF8F4] px-3 py-1 text-xs font-semibold text-[#171614] hover:bg-[#EFEAE0]"
                 >
-                  Download CSV Template
+                  Industry CSV Template
                 </button>
                 <button
                   type="button"
