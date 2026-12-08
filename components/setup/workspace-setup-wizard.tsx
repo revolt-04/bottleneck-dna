@@ -489,9 +489,11 @@ export function WorkspaceSetupWizard() {
             return (
               <button
                 key={item.id}
+                id={`setup-tab-${item.id}`}
                 type="button"
                 role="tab"
                 aria-selected={active}
+                aria-controls={`setup-panel-${item.id}`}
                 onClick={() => {
                   setTab(item.id);
                   setErrorMessage(null);
@@ -540,7 +542,12 @@ export function WorkspaceSetupWizard() {
 
         {/* Tab 1: Manual Row Builder */}
         {tab === "manual" ? (
-          <div className="mt-5 space-y-4">
+          <div
+            id="setup-panel-manual"
+            role="tabpanel"
+            aria-labelledby="setup-tab-manual"
+            className="mt-5 space-y-4"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-[#5E584F]">
                 Enter your active tasks, who owns them, who approves them, and
@@ -558,16 +565,18 @@ export function WorkspaceSetupWizard() {
             <div className="overflow-x-auto">
               <table className="min-w-full border-separate border-spacing-y-2 text-left text-xs">
                 <thead>
-                  <tr className="text-[10px] font-semibold uppercase tracking-wider text-[#7A7368]">
-                    <th className="px-1.5">ID</th>
-                    <th className="px-1.5">Project</th>
-                    <th className="px-1.5">Task Title</th>
-                    <th className="px-1.5">Status</th>
-                    <th className="px-1.5">Assignee</th>
-                    <th className="px-1.5">Approver</th>
-                    <th className="px-1.5">Blocked Hrs</th>
-                    <th className="px-1.5">Depends On</th>
-                    <th className="px-1.5" />
+                  <tr className="text-[10px] font-semibold uppercase tracking-wider text-[#575148]">
+                    <th scope="col" className="px-1.5">ID</th>
+                    <th scope="col" className="px-1.5">Project</th>
+                    <th scope="col" className="px-1.5">Task Title</th>
+                    <th scope="col" className="px-1.5">Status</th>
+                    <th scope="col" className="px-1.5">Assignee</th>
+                    <th scope="col" className="px-1.5">Approver</th>
+                    <th scope="col" className="px-1.5">Blocked Hrs</th>
+                    <th scope="col" className="px-1.5">Depends On</th>
+                    <th scope="col" className="px-1.5">
+                      <span className="sr-only">Actions</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -575,6 +584,7 @@ export function WorkspaceSetupWizard() {
                     <tr key={`${row.id}-${idx}`}>
                       <td className="px-1">
                         <input
+                          aria-label={`Row ${idx + 1} task ID`}
                           value={row.id}
                           onChange={(e) => updateRow(idx, "id", e.target.value)}
                           className="w-14 rounded-lg border border-[#DDD6C8] bg-[#FAF8F4] px-2 py-1.5 font-mono text-xs"
@@ -582,6 +592,7 @@ export function WorkspaceSetupWizard() {
                       </td>
                       <td className="px-1">
                         <input
+                          aria-label={`Row ${idx + 1} project`}
                           value={row.project}
                           onChange={(e) =>
                             updateRow(idx, "project", e.target.value)
@@ -592,6 +603,7 @@ export function WorkspaceSetupWizard() {
                       </td>
                       <td className="px-1">
                         <input
+                          aria-label={`Row ${idx + 1} task title`}
                           value={row.title}
                           onChange={(e) =>
                             updateRow(idx, "title", e.target.value)
@@ -602,6 +614,7 @@ export function WorkspaceSetupWizard() {
                       </td>
                       <td className="px-1">
                         <select
+                          aria-label={`Row ${idx + 1} status`}
                           value={row.status}
                           onChange={(e) =>
                             updateRow(idx, "status", e.target.value)
@@ -619,6 +632,7 @@ export function WorkspaceSetupWizard() {
                       </td>
                       <td className="px-1">
                         <input
+                          aria-label={`Row ${idx + 1} assignee`}
                           value={row.assignee}
                           onChange={(e) =>
                             updateRow(idx, "assignee", e.target.value)
@@ -629,6 +643,7 @@ export function WorkspaceSetupWizard() {
                       </td>
                       <td className="px-1">
                         <input
+                          aria-label={`Row ${idx + 1} approver`}
                           value={row.approver}
                           onChange={(e) =>
                             updateRow(idx, "approver", e.target.value)
@@ -639,6 +654,7 @@ export function WorkspaceSetupWizard() {
                       </td>
                       <td className="px-1">
                         <input
+                          aria-label={`Row ${idx + 1} blocked hours`}
                           type="number"
                           min={0}
                           value={row.blockedHours}
@@ -650,6 +666,7 @@ export function WorkspaceSetupWizard() {
                       </td>
                       <td className="px-1">
                         <input
+                          aria-label={`Row ${idx + 1} depends on task ID`}
                           value={row.dependsOn}
                           onChange={(e) =>
                             updateRow(idx, "dependsOn", e.target.value)
@@ -693,7 +710,12 @@ export function WorkspaceSetupWizard() {
 
         {/* Tab 2: CSV / JSON File Upload */}
         {tab === "upload" ? (
-          <div className="mt-5 space-y-4">
+          <div
+            id="setup-panel-upload"
+            role="tabpanel"
+            aria-labelledby="setup-tab-upload"
+            className="mt-5 space-y-4"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-[#5E584F]">
                 Export your tasks from Asana, Jira, ClickUp, Linear, Trello, or
@@ -777,7 +799,12 @@ export function WorkspaceSetupWizard() {
 
         {/* Tab 3: REST API / Webhook Connection */}
         {tab === "api" ? (
-          <div className="mt-5 space-y-4">
+          <div
+            id="setup-panel-api"
+            role="tabpanel"
+            aria-labelledby="setup-tab-api"
+            className="mt-5 space-y-4"
+          >
             <div className="rounded-2xl border border-[#E8E2D6] bg-[#F7F4EE] p-4 text-xs">
               <p className="font-mono text-[11px] font-semibold text-[#171614]">
                 POST /api/workspaces

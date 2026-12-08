@@ -206,7 +206,7 @@ export function AppShell({
         {/* Primary Navigation */}
         <nav aria-label="Primary navigation" className="space-y-1">
           {!isCompact ? (
-            <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8A8276]">
+            <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#575148]">
               Main
             </p>
           ) : null}
@@ -247,7 +247,7 @@ export function AppShell({
                   <NavIcon
                     name={item.icon}
                     className={`h-4 w-4 shrink-0 ${
-                      isActive ? "text-[#171614]" : "text-[#7A7368]"
+                      isActive ? "text-[#171614]" : "text-[#59534A]"
                     }`}
                   />
                   {!isCompact ? (
@@ -282,7 +282,7 @@ export function AppShell({
         {/* Live Structural Pulse (hidden in compact rail mode) */}
         {!isCompact ? (
           <div className="space-y-1.5 border-t border-[#E1DACB] pt-4">
-            <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8A8276]">
+            <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#575148]">
               Agency Pulse
             </p>
             <ul className="space-y-0.5 px-1">

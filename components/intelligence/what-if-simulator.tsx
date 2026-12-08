@@ -555,7 +555,11 @@ export function WhatIfSimulator({ dataset }: { dataset: AgencyDataset }) {
       </section>
 
       {/* Before vs After Impact Comparison */}
-      <section aria-labelledby="comparison-heading" className="space-y-4">
+      <section
+        aria-labelledby="comparison-heading"
+        aria-live="polite"
+        className="space-y-4"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2
             id="comparison-heading"
@@ -566,7 +570,7 @@ export function WhatIfSimulator({ dataset }: { dataset: AgencyDataset }) {
           <BrandPaletteDots variant="radiance" />
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {[
             {
               label: "Blocked Tasks",
@@ -611,7 +615,7 @@ export function WhatIfSimulator({ dataset }: { dataset: AgencyDataset }) {
                 className="h-24"
               />
               <div className="relative z-10">
-                <p className="text-xs font-medium text-[#7A7368]">
+                <p className="text-xs font-medium text-[#575148]">
                   {item.label}
                 </p>
                 <div className="mt-3 flex items-baseline gap-2">
