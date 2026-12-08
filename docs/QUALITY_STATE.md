@@ -36,9 +36,9 @@ Measured directly from commands prior to code modifications:
 
 | ID | File | Line(s) | Pillar | Smell | Planned Fix | Status |
 |---|---|---|---|---|---|---|
-| S-01 | `tsconfig.json` | 1–35 | CLEAN | Missing `noUncheckedIndexedAccess`, `noImplicitOverride`, `noFallthroughCasesInSwitch` | Enable permanently in `tsconfig.json` | Pending |
-| S-02 | `lib/supabase/client.ts` | 1–13 | CLEAN | Dead module (`createSupabaseBrowserClient` unused anywhere) | Delete file after grep verification | Pending |
-| S-03 | `lib/data/workspaces/*.ts` | various | CLEAN | 24 non-null assertions (`arr[i % arr.length]!`) across 5 seed files | Extract type-safe `pickCyclic` tuple helper in `helpers.ts` | Pending |
+| S-01 | `tsconfig.json` | 1–35 | CLEAN | Missing `noUncheckedIndexedAccess`, `noImplicitOverride`, `noFallthroughCasesInSwitch` | Enable permanently in `tsconfig.json` | **Done (Batch 1)** |
+| S-02 | `lib/supabase/client.ts` | 1–13 | CLEAN | Dead module (`createSupabaseBrowserClient` unused anywhere) | Delete file after grep verification | **Done (Batch 1)** |
+| S-03 | `lib/data/workspaces/*.ts` | various | CLEAN | 24 non-null assertions (`arr[i % arr.length]!`) across 5 seed files | Extract type-safe `pickCyclic` tuple helper in `helpers.ts` | **Done (Batch 1)** |
 | S-04 | `lib/intelligence/detector.ts` | 1–1138 | WELL-STRUCTURED / READABLE | 1,138-line monolith (`detectRepeatedBlocking` 400 lines, complexity 41; 3 `!` assertions) | Split into cohesive modules under `lib/intelligence/detectors/` (< 260 lines each, 0 `!`) | Pending |
 | S-05 | `lib/intelligence/simulation.ts` | 1–590 | READABLE | 590-line file; `runWhatIfSimulation` is 430 lines, complexity 65, depth 5, 5 `!` assertions | Extract `simulation-interventions.ts`, flatten depth ≤ 3, remove all `!` | Pending |
 | S-06 | `lib/intelligence/impact.ts`, `metrics.ts`, `lib/engine/metrics.ts` | various | CLEAN / READABLE | 7 `!` assertions, 2 `as string` casts, `lib/engine/metrics.ts` is 322 lines | Replace `!` & `as string` with type guards; split `metric-builders.ts` (< 240 lines) | Pending |

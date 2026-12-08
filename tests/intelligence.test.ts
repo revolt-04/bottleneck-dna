@@ -101,14 +101,19 @@ describe("BOTTLENECK DNA Intelligence Engine", () => {
   });
 
   it("handles missing employees, invalid task references, and duplicate dependencies gracefully", () => {
+    const firstMember = DEMO_AGENCY_DATASET.members[0];
+    const firstProject = DEMO_AGENCY_DATASET.projects[0];
+    assert.ok(firstMember);
+    assert.ok(firstProject);
+
     const malformed: AgencyDataset = {
       ...DEMO_AGENCY_DATASET,
-      members: [DEMO_AGENCY_DATASET.members[0]!],
-      projects: [DEMO_AGENCY_DATASET.projects[0]!],
+      members: [firstMember],
+      projects: [firstProject],
       tasks: [
         {
           id: "t-1",
-          projectId: DEMO_AGENCY_DATASET.projects[0]!.id,
+          projectId: firstProject.id,
           title: "Upstream task",
           status: "waiting_approval",
           priority: "critical",
@@ -128,7 +133,7 @@ describe("BOTTLENECK DNA Intelligence Engine", () => {
           title: "Downstream task with duplicate deps",
           status: "blocked",
           priority: "high",
-          assigneeId: DEMO_AGENCY_DATASET.members[0]!.id,
+          assigneeId: firstMember.id,
           dependsOnTaskIds: ["t-1", "t-1", "t-1"],
           requiresApproval: false,
           approverId: null,

@@ -6,7 +6,11 @@ import type {
   TeamMember,
   WorkspaceDataset,
 } from "../../domain/types.ts";
-import { addHoursIso, buildDependencyRecords } from "./helpers.ts";
+import {
+  addHoursIso,
+  buildDependencyRecords,
+  pickCyclic,
+} from "./helpers.ts";
 
 const REFERENCE_DATE = "2026-12-08";
 
@@ -90,12 +94,12 @@ const tasks: Task[] = [
   { id: "nf-t20", projectId: "nf-p6", title: "Monthly wedding-season analytics deck", status: "in_progress", priority: "low", dueDate: "2026-12-26", assigneeId: "nf-amara", dependsOnTaskIds: [], requiresApproval: false, approverId: null, approvalTier: null, approvalStage: null, estimatedHours: 5, blockedHours: 0, approvalWaitHours: 0, blockedReason: null },
 ];
 
-const assigneesPool = ["nf-devon", "nf-claire", "nf-samir", "nf-elena", "nf-tobias", "nf-diego", "nf-lucas", "nf-nina", "nf-jordan", "nf-amara"];
-const projectIdsPool = ["nf-p1", "nf-p2", "nf-p3", "nf-p4", "nf-p5", "nf-p6"];
+const assigneesPool = ["nf-devon", "nf-claire", "nf-samir", "nf-elena", "nf-tobias", "nf-diego", "nf-lucas", "nf-nina", "nf-jordan", "nf-amara"] as const;
+const projectIdsPool = ["nf-p1", "nf-p2", "nf-p3", "nf-p4", "nf-p5", "nf-p6"] as const;
 for (let i = 21; i <= 50; i++) {
   const idx = i - 21;
-  const projectId = projectIdsPool[idx % projectIdsPool.length]!;
-  const assigneeId = assigneesPool[idx % assigneesPool.length]!;
+  const projectId = pickCyclic(projectIdsPool, idx);
+  const assigneeId = pickCyclic(assigneesPool, idx);
   const isFounderApproved = idx < 22;
   const approverId = isFounderApproved
     ? "nf-maya"
@@ -148,7 +152,7 @@ blockedFounderSpecs.forEach((spec, idx) => {
 for (let i = 0; i < 33; i++) {
   const taskNum = 21 + (i % 30);
   const taskId = `nf-t${String(taskNum).padStart(2, "0")}`;
-  const projectId = projectIdsPool[i % projectIdsPool.length]!;
+  const projectId = pickCyclic(projectIdsPool, i);
   const isRoutine = i < 25;
   const wait = 26 + (i % 9);
   const requestedAt = addHoursIso("2026-09-15T09:00:00Z", i * 48);
@@ -168,7 +172,7 @@ for (let i = 0; i < 33; i++) {
 
 for (let i = 0; i < 14; i++) {
   const taskId = `nf-t${String(21 + (i % 25)).padStart(2, "0")}`;
-  const projectId = projectIdsPool[i % projectIdsPool.length]!;
+  const projectId = pickCyclic(projectIdsPool, i);
   const wait = 5 + (i % 3);
   const requestedAt = addHoursIso("2026-09-18T10:00:00Z", i * 110);
   approvals.push({

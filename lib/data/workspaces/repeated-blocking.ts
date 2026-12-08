@@ -6,7 +6,11 @@ import type {
   TeamMember,
   WorkspaceDataset,
 } from "../../domain/types.ts";
-import { addHoursIso, buildDependencyRecords } from "./helpers.ts";
+import {
+  addHoursIso,
+  buildDependencyRecords,
+  pickCyclic,
+} from "./helpers.ts";
 
 const REFERENCE_DATE = "2026-12-08";
 
@@ -68,15 +72,15 @@ const tasks: Task[] = [
   { id: "hs-t07", projectId: "hs-nova", title: "Nova paid launch ad trafficking", status: "blocked", priority: "high", dueDate: "2026-12-15", assigneeId: "hs-andre", dependsOnTaskIds: ["hs-t05"], requiresApproval: false, approverId: null, approvalTier: null, approvalStage: null, estimatedHours: 6, blockedHours: 24, approvalWaitHours: 0, blockedReason: "Waiting on Nova launch landing page legal sign-off" },
 ];
 
-const otherProjects = ["hs-p2", "hs-p3", "hs-p4", "hs-p5"];
-const allAssignees = ["hs-ananya", "hs-felix", "hs-nora", "hs-caleb", "hs-mei", "hs-tariq", "hs-julia", "hs-andre", "hs-kate"];
-const otherApprovers = ["hs-rachel", "hs-david", "hs-sofia", "hs-ethan"];
+const otherProjects = ["hs-p2", "hs-p3", "hs-p4", "hs-p5"] as const;
+const allAssignees = ["hs-ananya", "hs-felix", "hs-nora", "hs-caleb", "hs-mei", "hs-tariq", "hs-julia", "hs-andre", "hs-kate"] as const;
+const otherApprovers = ["hs-rachel", "hs-david", "hs-sofia", "hs-ethan"] as const;
 
 for (let i = 8; i <= 45; i++) {
   const idx = i - 8;
-  const projectId = otherProjects[idx % otherProjects.length]!;
+  const projectId = pickCyclic(otherProjects, idx);
   const needsApproval = idx < 16;
-  const approverId = needsApproval ? otherApprovers[idx % otherApprovers.length]! : null;
+  const approverId = needsApproval ? pickCyclic(otherApprovers, idx) : null;
   tasks.push({
     id: `hs-t${String(i).padStart(2, "0")}`,
     projectId,
@@ -84,7 +88,7 @@ for (let i = 8; i <= 45; i++) {
     status: idx < 26 ? "completed" : "in_progress",
     priority: idx % 3 === 0 ? "high" : "medium",
     dueDate: "2026-12-22",
-    assigneeId: allAssignees[idx % allAssignees.length]!,
+    assigneeId: pickCyclic(allAssignees, idx),
     dependsOnTaskIds: [],
     requiresApproval: needsApproval,
     approverId,
@@ -119,8 +123,8 @@ const approvals: ApprovalRecord[] = [
   })),
   ...Array.from({ length: 16 }, (_, idx) => {
     const taskId = `hs-t${String(8 + idx).padStart(2, "0")}`;
-    const projectId = otherProjects[idx % otherProjects.length]!;
-    const approverId = otherApprovers[idx % otherApprovers.length]!;
+    const projectId = pickCyclic(otherProjects, idx);
+    const approverId = pickCyclic(otherApprovers, idx);
     const req = addHoursIso("2026-10-20T09:00:00Z", idx * 48);
     const wait = 4 + (idx % 3);
     return {

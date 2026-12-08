@@ -32,3 +32,15 @@ export function addHoursIso(baseIso: string, hours: number): string {
   const ms = Date.parse(baseIso) + hours * 60 * 60 * 1000;
   return new Date(ms).toISOString();
 }
+
+/**
+ * Deterministically selects an element from a non-empty tuple by modulo index
+ * without requiring non-null assertions under `noUncheckedIndexedAccess`.
+ */
+export function pickCyclic<T>(
+  items: readonly [T, ...T[]],
+  index: number
+): T {
+  const selected = items[Math.abs(index) % items.length];
+  return selected !== undefined ? selected : items[0];
+}

@@ -6,7 +6,11 @@ import type {
   TeamMember,
   WorkspaceDataset,
 } from "../../domain/types.ts";
-import { addHoursIso, buildDependencyRecords } from "./helpers.ts";
+import {
+  addHoursIso,
+  buildDependencyRecords,
+  pickCyclic,
+} from "./helpers.ts";
 
 const REFERENCE_DATE = "2026-12-08";
 
@@ -33,16 +37,30 @@ const projects: Project[] = [
   { id: "nw-p5", name: "Fort Chambers Legal Website", client: "Fort Chambers LLP", status: "on_track", dueDate: "2026-12-29", projectManagerId: "nw-dan", category: "Website" },
 ];
 
-const projIds = projects.map((p) => p.id);
-const approverIds = ["nw-claire", "nw-dan", "nw-priya", "nw-jules"];
+const projIds = ["nw-p1", "nw-p2", "nw-p3", "nw-p4", "nw-p5"] as const;
+const memberIds = [
+  "nw-claire",
+  "nw-dan",
+  "nw-priya",
+  "nw-jules",
+  "nw-tara",
+  "nw-leo",
+  "nw-hannah",
+  "nw-sam",
+  "nw-alex",
+  "nw-maya",
+  "nw-elias",
+  "nw-nina",
+] as const;
+const approverIds = ["nw-claire", "nw-dan", "nw-priya", "nw-jules"] as const;
 
 const tasks: Task[] = Array.from({ length: 40 }, (_, idx) => {
   const id = `nw-t${String(idx + 1).padStart(2, "0")}`;
-  const projectId = projIds[idx % projIds.length]!;
-  const assigneeId = members[idx % members.length]!.id;
+  const projectId = pickCyclic(projIds, idx);
+  const assigneeId = pickCyclic(memberIds, idx);
   const status = idx < 24 ? ("completed" as const) : ("in_progress" as const);
   const requiresApproval = idx < 28;
-  const approverId = requiresApproval ? approverIds[idx % approverIds.length]! : null;
+  const approverId = requiresApproval ? pickCyclic(approverIds, idx) : null;
   const waitHours = requiresApproval ? 3 + (idx % 4) : 0;
 
   return {
@@ -77,7 +95,7 @@ let aprIndex = 0;
 for (const entry of approverCounts) {
   for (let i = 0; i < entry.count; i++) {
     const taskId = `nw-t${String((aprIndex % 28) + 1).padStart(2, "0")}`;
-    const projectId = projIds[aprIndex % projIds.length]!;
+    const projectId = pickCyclic(projIds, aprIndex);
     const req = addHoursIso("2026-10-01T09:00:00Z", aprIndex * 32);
     const wait = 3 + (aprIndex % 4);
     approvals.push({

@@ -6,7 +6,11 @@ import type {
   TeamMember,
   WorkspaceDataset,
 } from "../../domain/types.ts";
-import { addHoursIso, buildDependencyRecords } from "./helpers.ts";
+import {
+  addHoursIso,
+  buildDependencyRecords,
+  pickCyclic,
+} from "./helpers.ts";
 
 const REFERENCE_DATE = "2026-12-08";
 
@@ -53,11 +57,11 @@ const tasks: Task[] = [
   { id: "lc-t14", projectId: "lc-p4", title: "Vayu launch paid social cutdowns", status: "blocked", priority: "medium", dueDate: "2026-12-20", assigneeId: "lc-zara", dependsOnTaskIds: ["lc-t04"], requiresApproval: false, approverId: null, approvalTier: null, approvalStage: null, estimatedHours: 8, blockedHours: 10, approvalWaitHours: 0, blockedReason: "Waiting on Vayu visual color grade" },
 ];
 
-const projIds = ["lc-p1", "lc-p2", "lc-p3", "lc-p4", "lc-p5"];
+const projIds = ["lc-p1", "lc-p2", "lc-p3", "lc-p4", "lc-p5"] as const;
 for (let i = 15; i <= 27; i++) {
   tasks.push({
     id: `lc-t${String(i).padStart(2, "0")}`,
-    projectId: projIds[(i - 15) % projIds.length]!,
+    projectId: pickCyclic(projIds, i - 15),
     title: `Brand system module #${i}`,
     status: "completed",
     priority: "medium",
@@ -75,19 +79,19 @@ for (let i = 15; i <= 27; i++) {
   });
 }
 
-const otherMembers = ["lc-omar", "lc-tessa", "lc-ravi", "lc-megan", "lc-liam", "lc-sara", "lc-kenji", "lc-chloe", "lc-mateo", "lc-grace", "lc-noah", "lc-zara", "lc-ben"];
-const approverPool = ["lc-omar", "lc-tessa", "lc-ravi", "lc-megan"];
+const otherMembers = ["lc-omar", "lc-tessa", "lc-ravi", "lc-megan", "lc-liam", "lc-sara", "lc-kenji", "lc-chloe", "lc-mateo", "lc-grace", "lc-noah", "lc-zara", "lc-ben"] as const;
+const approverPool = ["lc-omar", "lc-tessa", "lc-ravi", "lc-megan"] as const;
 for (let i = 28; i <= 45; i++) {
   const idx = i - 28;
-  const approverId = approverPool[idx % approverPool.length]!;
+  const approverId = pickCyclic(approverPool, idx);
   tasks.push({
     id: `lc-t${String(i).padStart(2, "0")}`,
-    projectId: projIds[idx % projIds.length]!,
+    projectId: pickCyclic(projIds, idx),
     title: `Delivery & ops deliverable #${i}`,
     status: idx < 12 ? "completed" : "in_progress",
     priority: "medium",
     dueDate: "2026-12-21",
-    assigneeId: otherMembers[idx % otherMembers.length]!,
+    assigneeId: pickCyclic(otherMembers, idx),
     dependsOnTaskIds: [],
     requiresApproval: idx < 16,
     approverId: idx < 16 ? approverId : null,
@@ -102,14 +106,14 @@ for (let i = 28; i <= 45; i++) {
 
 const approvals: ApprovalRecord[] = [];
 for (let i = 0; i < 20; i++) {
-  const approverId = approverPool[i % approverPool.length]!;
+  const approverId = pickCyclic(approverPool, i);
   const taskId = `lc-t${String(28 + (i % 16)).padStart(2, "0")}`;
   const requestedAt = addHoursIso("2026-10-05T09:00:00Z", i * 60);
   const wait = 4 + (i % 3);
   approvals.push({
     id: `lc-apr-${String(i + 1).padStart(2, "0")}`,
     taskId,
-    projectId: projIds[i % projIds.length]!,
+    projectId: pickCyclic(projIds, i),
     approverId,
     type: "routine",
     stage: "Balanced Peer Review",

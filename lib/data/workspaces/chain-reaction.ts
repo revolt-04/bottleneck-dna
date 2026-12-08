@@ -6,7 +6,11 @@ import type {
   TeamMember,
   WorkspaceDataset,
 } from "../../domain/types.ts";
-import { addHoursIso, buildDependencyRecords } from "./helpers.ts";
+import {
+  addHoursIso,
+  buildDependencyRecords,
+  pickCyclic,
+} from "./helpers.ts";
 
 const REFERENCE_DATE = "2026-12-08";
 
@@ -43,13 +47,13 @@ const tasks: Task[] = [
   { id: "cl-t07", projectId: "cl-spring", title: "Paid media trafficking & go-live", status: "queued", priority: "critical", dueDate: "2026-12-16", assigneeId: "cl-owen", dependsOnTaskIds: ["cl-t06"], requiresApproval: false, approverId: null, approvalTier: null, approvalStage: null, estimatedHours: 5, blockedHours: 0, approvalWaitHours: 0, blockedReason: null },
 ];
 
-const otherProjects = ["cl-p2", "cl-p3", "cl-p4", "cl-p5"];
-const allAssignees = ["cl-dante", "cl-maya", "cl-finn", "cl-naomi", "cl-arthur", "cl-sienna", "cl-rafael", "cl-clara", "cl-owen"];
-const approverPool = ["cl-helena", "cl-victor", "cl-iris", "cl-dante"];
+const otherProjects = ["cl-p2", "cl-p3", "cl-p4", "cl-p5"] as const;
+const allAssignees = ["cl-dante", "cl-maya", "cl-finn", "cl-naomi", "cl-arthur", "cl-sienna", "cl-rafael", "cl-clara", "cl-owen"] as const;
+const approverPool = ["cl-helena", "cl-victor", "cl-iris", "cl-dante"] as const;
 
 for (let i = 8; i <= 40; i++) {
   const idx = i - 8;
-  const projectId = otherProjects[idx % otherProjects.length]!;
+  const projectId = pickCyclic(otherProjects, idx);
   const needsApproval = idx < 12;
   tasks.push({
     id: `cl-t${String(i).padStart(2, "0")}`,
@@ -58,10 +62,10 @@ for (let i = 8; i <= 40; i++) {
     status: idx < 22 ? "completed" : "in_progress",
     priority: "medium",
     dueDate: "2026-12-22",
-    assigneeId: allAssignees[idx % allAssignees.length]!,
+    assigneeId: pickCyclic(allAssignees, idx),
     dependsOnTaskIds: [],
     requiresApproval: needsApproval,
-    approverId: needsApproval ? approverPool[idx % approverPool.length]! : null,
+    approverId: needsApproval ? pickCyclic(approverPool, idx) : null,
     approvalTier: needsApproval ? "routine" : null,
     approvalStage: needsApproval ? "Standard Review" : null,
     estimatedHours: 5,
@@ -90,8 +94,8 @@ const approvals: ApprovalRecord[] = [
     return {
       id: `cl-apr-${String(idx + 2).padStart(2, "0")}`,
       taskId: `cl-t${String(8 + idx).padStart(2, "0")}`,
-      projectId: otherProjects[idx % otherProjects.length]!,
-      approverId: approverPool[idx % approverPool.length]!,
+      projectId: pickCyclic(otherProjects, idx),
+      approverId: pickCyclic(approverPool, idx),
       type: "routine" as const,
       stage: "Standard Review",
       status: "approved" as const,
