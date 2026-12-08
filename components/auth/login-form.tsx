@@ -33,22 +33,50 @@ export function LoginForm({
   return (
     <div className="rounded-[26px] border border-[#E6E0D5] bg-white p-6 shadow-[0_2px_12px_rgba(23,22,20,0.04)] sm:p-8">
       <div>
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7A7368]">
-          Welcome back
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5E584F]">
+          Welcome
         </p>
         <h1 className="font-editorial mt-1.5 text-3xl font-semibold tracking-tight text-[#171614]">
-          Sign in to your workspace
+          Open your workflow workspace
         </h1>
-        <p className="mt-1.5 text-sm text-[#6A645C]">
-          Enter your work email and password to access your workflow
-          diagnostics.
+        <p className="mt-1.5 text-sm text-[#5E584F]">
+          Explore instant interactive scenarios with zero sign-up, or sign in to
+          your saved cloud workspace.
         </p>
+      </div>
+
+      {/* Prominent Instant Demo & Custom Sandbox Access (No Sign-Up Required) */}
+      <div className="mt-5 rounded-2xl border border-[#DFD6C5] bg-[#F7F2E7] p-4">
+        <form action={enterDemoModeAction}>
+          <button
+            type="submit"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#171614] px-5 py-3 text-sm font-semibold text-[#FAF8F4] shadow-xs transition-colors hover:bg-[#2F2D29]"
+          >
+            <span
+              className="h-2 w-2 rounded-full bg-[#DF8B17]"
+              aria-hidden="true"
+            />
+            Try Demo Workspace (No Sign-Up) →
+          </button>
+        </form>
+        <p className="mt-2 text-center text-[11px] leading-relaxed text-[#575148]">
+          Instant access to 5 pre-loaded scenarios + live custom CSV / JSON /
+          manual task sandbox.
+        </p>
+      </div>
+
+      <div className="mt-5 flex items-center gap-3">
+        <span className="h-px flex-1 bg-[#E6E0D5]" aria-hidden="true" />
+        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5E584F]">
+          Or sign in to cloud account
+        </span>
+        <span className="h-px flex-1 bg-[#E6E0D5]" aria-hidden="true" />
       </div>
 
       {!supabaseConfigured ? (
         <div
           role="alert"
-          className="mt-5 rounded-2xl border border-[#E9D7B0] bg-[#FDF6E7] px-4 py-3 text-xs leading-relaxed text-[#7A5411]"
+          className="mt-4 rounded-2xl border border-[#E9D7B0] bg-[#FDF6E7] px-4 py-3 text-xs leading-relaxed text-[#7A5411]"
         >
           Sign-in is temporarily unavailable. Please try again shortly.
         </div>
@@ -57,7 +85,7 @@ export function LoginForm({
       {callbackError ? (
         <div
           role="alert"
-          className="mt-5 rounded-2xl border border-[#F1C9C0] bg-[#FDF1EE] px-4 py-3 text-xs text-[#A52E18]"
+          className="mt-4 rounded-2xl border border-[#F1C9C0] bg-[#FDF1EE] px-4 py-3 text-xs text-[#A52E18]"
         >
           Email confirmation link expired or invalid. Please sign in or request
           a new account confirmation.
@@ -67,13 +95,13 @@ export function LoginForm({
       {state.status === "error" && state.message ? (
         <div
           role="alert"
-          className="mt-5 rounded-2xl border border-[#F1C9C0] bg-[#FDF1EE] px-4 py-3 text-xs font-medium text-[#A52E18]"
+          className="mt-4 rounded-2xl border border-[#F1C9C0] bg-[#FDF1EE] px-4 py-3 text-xs font-medium text-[#A52E18]"
         >
           {state.message}
         </div>
       ) : null}
 
-      <form action={formAction} className="mt-6 space-y-4" noValidate>
+      <form action={formAction} className="mt-4 space-y-4" noValidate>
         <input type="hidden" name="redirectTo" value={redirectTo} />
 
         <div>
@@ -89,9 +117,9 @@ export function LoginForm({
             type="email"
             autoComplete="email"
             required
-            placeholder="maya@northstar.studio"
+            placeholder="rohan@bandrabrandworks.in"
             aria-invalid={Boolean(state.fieldErrors?.email)}
-            className="w-full rounded-xl border border-[#DDD6C8] bg-[#FAF8F4] px-3.5 py-2.5 text-sm text-[#171614] placeholder:text-[#9A9286] focus:border-[#171614] focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-[#DDD6C8] bg-[#FAF8F4] px-3.5 py-2.5 text-sm text-[#171614] placeholder:text-[#857D71] focus:border-[#171614] focus:bg-white focus:outline-none"
           />
           {state.fieldErrors?.email ? (
             <p className="mt-1 text-xs text-[#A52E18]">
@@ -111,7 +139,7 @@ export function LoginForm({
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
-              className="text-xs font-medium text-[#6A645C] hover:text-[#171614]"
+              className="text-xs font-medium text-[#5E584F] hover:text-[#171614]"
             >
               {showPassword ? "Hide" : "Show"}
             </button>
@@ -125,7 +153,7 @@ export function LoginForm({
             minLength={8}
             placeholder="••••••••"
             aria-invalid={Boolean(state.fieldErrors?.password)}
-            className="w-full rounded-xl border border-[#DDD6C8] bg-[#FAF8F4] px-3.5 py-2.5 text-sm text-[#171614] placeholder:text-[#9A9286] focus:border-[#171614] focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-[#DDD6C8] bg-[#FAF8F4] px-3.5 py-2.5 text-sm text-[#171614] placeholder:text-[#857D71] focus:border-[#171614] focus:bg-white focus:outline-none"
           />
           {state.fieldErrors?.password ? (
             <p className="mt-1 text-xs text-[#A52E18]">
@@ -137,39 +165,19 @@ export function LoginForm({
         <button
           type="submit"
           disabled={isPending || !supabaseConfigured}
-          className="mt-2 flex w-full items-center justify-center rounded-full bg-[#171614] px-5 py-3 text-sm font-semibold text-[#FAF8F4] transition-colors hover:bg-[#2F2D29] disabled:cursor-not-allowed disabled:opacity-55"
+          className="mt-2 flex w-full items-center justify-center rounded-full border border-[#171614] bg-white px-5 py-2.5 text-sm font-semibold text-[#171614] transition-colors hover:bg-[#171614] hover:text-[#FAF8F4] disabled:cursor-not-allowed disabled:opacity-55"
         >
           {isPending ? "Signing in..." : "Sign in"}
         </button>
       </form>
 
-      {/* Direct Demo Access (No Sign-Up Required) */}
-      <div className="mt-5 space-y-3 border-t border-[#EFEAE0] pt-5">
-        <form action={enterDemoModeAction}>
-          <button
-            type="submit"
-            className="flex w-full items-center justify-center gap-2 rounded-full border border-[#DDD6C8] bg-[#FAF8F4] px-5 py-2.5 text-sm font-semibold text-[#171614] transition-colors hover:border-[#171614] hover:bg-[#F0EBE1]"
-          >
-            <span
-              className="h-2 w-2 rounded-full bg-[#DF8B17]"
-              aria-hidden="true"
-            />
-            Try Demo Workspace (No Sign-Up)
-          </button>
-        </form>
-        <p className="text-center text-[11px] text-[#7A7368]">
-          Explore 5 Mumbai demo agency scenarios instantly without creating an
-          account.
-        </p>
-      </div>
-
-      <p className="mt-5 border-t border-[#EFEAE0] pt-4 text-center text-xs text-[#6A645C]">
+      <p className="mt-5 border-t border-[#EFEAE0] pt-4 text-center text-xs text-[#5E584F]">
         New to BOTTLENECK DNA?{" "}
         <Link
           href="/signup"
           className="font-semibold text-[#171614] underline underline-offset-4 hover:text-[#0E5E6F]"
         >
-          Create an agency account
+          Create a cloud account
         </Link>
       </p>
     </div>

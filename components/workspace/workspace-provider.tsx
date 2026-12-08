@@ -47,10 +47,12 @@ function subscribeCustomWorkspace(callback: () => void): () => void {
 
 function getClientStoredSlug(): string {
   try {
-    const saved = window.localStorage.getItem(DEMO_SLUG_KEY);
-    return isValidWorkspaceSlug(saved)
-      ? saved!.trim().toLowerCase()
-      : defaultWorkspace.slug;
+    const saved = window.localStorage.getItem(DEMO_SLUG_KEY)?.trim().toLowerCase();
+    if (!saved) return defaultWorkspace.slug;
+    if (saved.startsWith("custom-") || isValidWorkspaceSlug(saved)) {
+      return saved;
+    }
+    return defaultWorkspace.slug;
   } catch {
     return defaultWorkspace.slug;
   }
@@ -168,12 +170,12 @@ export function WorkspaceProvider({
     [userAgencyName]
   );
 
-  // Authenticated accounts NEVER get mixed with Demo data
+  // Authenticated accounts NEVER get mixed with Demo data; Demo Mode supports optional custom sandbox + 5 presets
   const allWorkspaces = useMemo<readonly WorkspaceDataset[]>(() => {
     if (isAuthenticated) {
       return customWorkspace ? [customWorkspace] : [emptyLiveWorkspace];
     }
-    return demoWorkspaces;
+    return customWorkspace ? [customWorkspace, ...demoWorkspaces] : demoWorkspaces;
   }, [isAuthenticated, customWorkspace, emptyLiveWorkspace]);
 
   const workspace = useMemo<WorkspaceDataset>(() => {
@@ -181,8 +183,14 @@ export function WorkspaceProvider({
       return customWorkspace ?? emptyLiveWorkspace;
     }
     const urlNorm = urlSlug?.trim().toLowerCase();
+    if (customWorkspace && urlNorm === customWorkspace.slug) {
+      return customWorkspace;
+    }
     if (isValidWorkspaceSlug(urlNorm)) {
       return getWorkspace(urlNorm);
+    }
+    if (customWorkspace && storedDemoSlug === customWorkspace.slug) {
+      return customWorkspace;
     }
     return getWorkspace(storedDemoSlug);
   }, [
@@ -196,7 +204,11 @@ export function WorkspaceProvider({
   const setWorkspaceSlug = useCallback(
     (nextSlug: string) => {
       if (isAuthenticated) return;
-      const target = getWorkspace(nextSlug);
+      const norm = nextSlug.trim().toLowerCase();
+      const target =
+        customWorkspace && norm === customWorkspace.slug
+          ? customWorkspace
+          : getWorkspace(norm);
       try {
         window.localStorage.setItem(DEMO_SLUG_KEY, target.slug);
         window.dispatchEvent(new Event(DEMO_SLUG_EVENT));
@@ -208,7 +220,7 @@ export function WorkspaceProvider({
       params.set("workspace", target.slug);
       router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     },
-    [isAuthenticated, pathname, router, searchParams]
+    [isAuthenticated, customWorkspace, pathname, router, searchParams]
   );
 
   const saveCustomWorkspace = useCallback(
@@ -216,11 +228,15 @@ export function WorkspaceProvider({
       try {
         window.localStorage.setItem(customStorageKey, JSON.stringify(ws));
         window.dispatchEvent(new Event(CUSTOM_WS_EVENT));
+        if (!isAuthenticated) {
+          window.localStorage.setItem(DEMO_SLUG_KEY, ws.slug);
+          window.dispatchEvent(new Event(DEMO_SLUG_EVENT));
+        }
       } catch {
         // Ignore storage errors
       }
     },
-    [customStorageKey]
+    [customStorageKey, isAuthenticated]
   );
 
   const buildWorkspaceHref = useCallback(

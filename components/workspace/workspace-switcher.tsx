@@ -125,9 +125,9 @@ export function WorkspaceSwitcher() {
           aria-label="Demo workspaces"
           className="absolute right-0 top-full z-50 mt-2 w-80 max-w-[92vw] overflow-hidden rounded-2xl border border-[#E2DACB] bg-white p-1.5 shadow-xl"
         >
-          <div className="flex items-center justify-between px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7A7368]">
-            <span>Demo Workspaces (5)</span>
-            <span className="font-mono">Keys 1–5</span>
+          <div className="flex items-center justify-between px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#59534A]">
+            <span>Workspaces ({workspaces.length})</span>
+            <span className="font-mono">Keys 1–{Math.min(workspaces.length, 5)}</span>
           </div>
 
           <div className="space-y-1">

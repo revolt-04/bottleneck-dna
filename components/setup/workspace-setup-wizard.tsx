@@ -6,8 +6,12 @@ import { useState, type ChangeEvent } from "react";
 import { useWorkspace } from "@/components/workspace/workspace-provider";
 import type { WorkspaceDataset } from "@/lib/domain/types";
 import {
+  buildWorkspaceFromRows,
+  parseCsvToWorkspace,
+  parseJsonToWorkspace,
   SAMPLE_CSV_TEMPLATE,
   SAMPLE_JSON_TEMPLATE,
+  type ParseImportOutcome,
   type SimpleTaskRow,
 } from "@/lib/import/parser";
 
@@ -101,37 +105,6 @@ export function WorkspaceSetupWizard() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  if (!isAuthenticated) {
-    return (
-      <div className="mx-auto max-w-xl rounded-[24px] border border-[#E6E0D5] bg-white p-8 text-center shadow-[0_2px_10px_rgba(23,22,20,0.04)]">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7A7368]">
-          Account Required
-        </p>
-        <h2 className="font-editorial mt-2 text-2xl font-semibold text-[#171614]">
-          Sign in to upload your agency&apos;s data
-        </h2>
-        <p className="mt-2 text-sm text-[#5E584F]">
-          You are currently browsing in Demo Mode. Create an account or sign in
-          to import your own tasks, CSV/JSON exports, or API payloads.
-        </p>
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <Link
-            href="/signup"
-            className="rounded-full bg-[#171614] px-5 py-2.5 text-xs font-semibold text-[#FAF8F4] hover:bg-[#2F2D29]"
-          >
-            Create account
-          </Link>
-          <Link
-            href="/login"
-            className="rounded-full border border-[#DDD6C8] bg-white px-5 py-2.5 text-xs font-semibold text-[#171614] hover:bg-[#F4F0E8]"
-          >
-            Sign in
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -142,9 +115,53 @@ export function WorkspaceSetupWizard() {
     setUploadContent(text);
   };
 
+  const applyLocalParseOutcome = (outcome: ParseImportOutcome) => {
+    if (!outcome.ok) {
+      setErrorMessage(outcome.error);
+      return;
+    }
+    const sandboxWs: WorkspaceDataset = {
+      ...outcome.workspace,
+      isDemo: false,
+      dataLabel: "Live workspace",
+      scenarioTag: "Custom sandbox data",
+    };
+    saveCustomWorkspace(sandboxWs);
+    router.push(`/?workspace=${encodeURIComponent(sandboxWs.slug)}`);
+  };
+
   const submitToApi = async (body: Record<string, unknown>) => {
     setSubmitting(true);
     setErrorMessage(null);
+
+    // No-signup Demo Sandbox Mode: run full deterministic parser locally in browser
+    if (!isAuthenticated) {
+      try {
+        const meta = {
+          agencyName:
+            typeof body.agencyName === "string" && body.agencyName.trim()
+              ? body.agencyName.trim()
+              : "Custom Sandbox Studio",
+          city:
+            typeof body.city === "string" && body.city.trim()
+              ? body.city.trim()
+              : "Mumbai",
+        };
+        const outcome: ParseImportOutcome =
+          typeof body.csvText === "string"
+            ? parseCsvToWorkspace(body.csvText, meta)
+            : typeof body.jsonText === "string"
+              ? parseJsonToWorkspace(body.jsonText, meta)
+              : buildWorkspaceFromRows(
+                  (body.tasks as SimpleTaskRow[]) ?? [],
+                  meta
+                );
+        applyLocalParseOutcome(outcome);
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
 
     try {
       const response = await fetch("/api/workspaces", {
@@ -263,6 +280,27 @@ export function WorkspaceSetupWizard() {
 
   return (
     <div className="space-y-6">
+      {!isAuthenticated ? (
+        <div
+          role="note"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#C2DFD5] bg-[#EDF7F3] px-4 py-3 text-xs text-[#103D33]"
+        >
+          <p>
+            <strong className="font-semibold">
+              No-Sign-Up Custom Sandbox:{" "}
+            </strong>
+            Enter or upload any tasks, CSV, or JSON below to recompute all
+            metrics, graphs, and simulations live in this browser.
+          </p>
+          <Link
+            href="/signup"
+            className="shrink-0 font-semibold text-[#0E5E6F] underline underline-offset-4 hover:text-[#171614]"
+          >
+            Create cloud account to persist →
+          </Link>
+        </div>
+      ) : null}
+
       {/* Step 1: Agency Details */}
       <section className="rounded-[22px] border border-[#E6E0D5] bg-white p-5">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

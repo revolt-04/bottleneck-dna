@@ -210,9 +210,7 @@ export function AppShell({
               Main
             </p>
           ) : null}
-          {PRIMARY_NAV_ITEMS.filter(
-            (item) => isAuthenticated || item.href !== "/setup"
-          ).map((item) => {
+          {PRIMARY_NAV_ITEMS.map((item) => {
             const isActive =
               item.href === "/"
                 ? pathname === "/"
@@ -220,7 +218,9 @@ export function AppShell({
             const displayLabel =
               isAuthenticated && item.href === "/data"
                 ? "Agency Data"
-                : item.label;
+                : !isAuthenticated && item.href === "/setup"
+                  ? "Test Custom Data"
+                  : item.label;
 
             return (
               <Link
