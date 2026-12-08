@@ -6,8 +6,13 @@ import { BrandPaletteDots } from "@/components/ui/brand-aura";
 import { useWorkspace } from "@/components/workspace/workspace-provider";
 
 export default function DemoDataPage() {
-  const { workspace, workspaces, setWorkspaceSlug, buildWorkspaceHref } =
-    useWorkspace();
+  const {
+    isAuthenticated,
+    workspace,
+    workspaces,
+    setWorkspaceSlug,
+    buildWorkspaceHref,
+  } = useWorkspace();
 
   return (
     <div className="space-y-7">
@@ -38,8 +43,9 @@ export default function DemoDataPage() {
         </Link>
       </section>
 
-      {/* All 5 Demo Datasets Registry Table */}
-      <section aria-labelledby="all-datasets-heading" className="space-y-3">
+      {/* All 5 Demo Datasets Registry Table (Demo Mode only) */}
+      {!isAuthenticated ? (
+        <section aria-labelledby="all-datasets-heading" className="space-y-3">
         <div>
           <h2
             id="all-datasets-heading"
@@ -147,6 +153,7 @@ export default function DemoDataPage() {
           </div>
         </div>
       </section>
+      ) : null}
 
       {/* Active Workspace Summary Chips */}
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">

@@ -22,17 +22,17 @@ import { buildActionItems, type ActionItem } from "@/lib/intelligence/actions";
 import { analyzeAgencyIntelligence } from "@/lib/intelligence/metrics";
 import type { IntelligenceReport } from "@/lib/intelligence/types";
 
-const STORAGE_KEY = "bottleneck_dna_workspace_slug_v1";
-const STORAGE_EVENT = "bottleneck-dna-workspace-changed";
-const CUSTOM_WS_KEY = "bottleneck_dna_custom_workspace_v1";
+const DEMO_SLUG_KEY = "bottleneck_dna_workspace_slug_v1";
+const DEMO_SLUG_EVENT = "bottleneck-dna-workspace-changed";
+const CUSTOM_WS_PREFIX = "bottleneck_dna_custom_workspace_v2_";
 const CUSTOM_WS_EVENT = "bottleneck-dna-custom-workspace-changed";
 
-function subscribeWorkspaceStorage(callback: () => void): () => void {
+function subscribeDemoSlug(callback: () => void): () => void {
   window.addEventListener("storage", callback);
-  window.addEventListener(STORAGE_EVENT, callback);
+  window.addEventListener(DEMO_SLUG_EVENT, callback);
   return () => {
     window.removeEventListener("storage", callback);
-    window.removeEventListener(STORAGE_EVENT, callback);
+    window.removeEventListener(DEMO_SLUG_EVENT, callback);
   };
 }
 
@@ -47,8 +47,10 @@ function subscribeCustomWorkspace(callback: () => void): () => void {
 
 function getClientStoredSlug(): string {
   try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    return saved?.trim().toLowerCase() || defaultWorkspace.slug;
+    const saved = window.localStorage.getItem(DEMO_SLUG_KEY);
+    return isValidWorkspaceSlug(saved)
+      ? saved!.trim().toLowerCase()
+      : defaultWorkspace.slug;
   } catch {
     return defaultWorkspace.slug;
   }
@@ -58,19 +60,42 @@ function getServerStoredSlug(): string {
   return defaultWorkspace.slug;
 }
 
-function getClientCustomWorkspaceJson(): string {
-  try {
-    return window.localStorage.getItem(CUSTOM_WS_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
-
-function getServerCustomWorkspaceJson(): string {
-  return "";
+function createEmptyLiveWorkspace(agencyName: string): WorkspaceDataset {
+  const today = new Date().toISOString().slice(0, 10);
+  const name = agencyName.trim() || "My Agency";
+  return {
+    id: "ws-live-empty",
+    slug: "live-workspace",
+    name,
+    city: "Mumbai",
+    tagline: "Live Agency Workspace",
+    scenarioTag: "Live workspace",
+    scenarioGuidance:
+      "Connect or upload your agency data in Setup to run live bottleneck diagnostics.",
+    accentColor: "#0E5E6F",
+    headcount: 0,
+    referenceDate: today,
+    agencyId: "ws-live-empty",
+    agencyName: name,
+    agencyType: "Live Agency Workspace",
+    teamSize: 0,
+    reportingWindowLabel: "Live Workspace · IST",
+    isDemo: false,
+    dataLabel: "Live workspace",
+    lastUpdatedIso: `${today}T00:00:00+05:30`,
+    members: [],
+    employees: [],
+    projects: [],
+    tasks: [],
+    dependencies: [],
+    approvals: [],
+    events: [],
+  };
 }
 
 export interface WorkspaceContextValue {
+  readonly isAuthenticated: boolean;
+  readonly needsSetup: boolean;
   readonly workspace: WorkspaceDataset;
   readonly workspaces: readonly WorkspaceDataset[];
   readonly customWorkspace: WorkspaceDataset | null;
@@ -85,9 +110,15 @@ export interface WorkspaceContextValue {
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 
 export function WorkspaceProvider({
+  isAuthenticated = false,
+  userId = null,
+  userAgencyName = "My Agency",
   initialCustomWorkspace = null,
   children,
 }: {
+  isAuthenticated?: boolean;
+  userId?: string | null;
+  userAgencyName?: string;
   initialCustomWorkspace?: WorkspaceDataset | null;
   children: ReactNode;
 }) {
@@ -96,16 +127,24 @@ export function WorkspaceProvider({
   const searchParams = useSearchParams();
   const urlSlug = searchParams.get("workspace");
 
-  const storedSlug = useSyncExternalStore(
-    subscribeWorkspaceStorage,
+  const customStorageKey = `${CUSTOM_WS_PREFIX}${userId ?? "guest"}`;
+
+  const storedDemoSlug = useSyncExternalStore(
+    subscribeDemoSlug,
     getClientStoredSlug,
     getServerStoredSlug
   );
 
   const customWsJson = useSyncExternalStore(
     subscribeCustomWorkspace,
-    getClientCustomWorkspaceJson,
-    getServerCustomWorkspaceJson
+    () => {
+      try {
+        return window.localStorage.getItem(customStorageKey) ?? "";
+      } catch {
+        return "";
+      }
+    },
+    () => ""
   );
 
   const customWorkspace = useMemo<WorkspaceDataset | null>(() => {
@@ -122,44 +161,45 @@ export function WorkspaceProvider({
     return initialCustomWorkspace;
   }, [customWsJson, initialCustomWorkspace]);
 
+  const needsSetup = isAuthenticated && customWorkspace === null;
+
+  const emptyLiveWorkspace = useMemo(
+    () => createEmptyLiveWorkspace(userAgencyName),
+    [userAgencyName]
+  );
+
+  // Authenticated accounts NEVER get mixed with Demo data
   const allWorkspaces = useMemo<readonly WorkspaceDataset[]>(() => {
-    return customWorkspace
-      ? [customWorkspace, ...demoWorkspaces]
-      : demoWorkspaces;
-  }, [customWorkspace]);
+    if (isAuthenticated) {
+      return customWorkspace ? [customWorkspace] : [emptyLiveWorkspace];
+    }
+    return demoWorkspaces;
+  }, [isAuthenticated, customWorkspace, emptyLiveWorkspace]);
 
-  const activeSlug = useMemo(() => {
+  const workspace = useMemo<WorkspaceDataset>(() => {
+    if (isAuthenticated) {
+      return customWorkspace ?? emptyLiveWorkspace;
+    }
     const urlNorm = urlSlug?.trim().toLowerCase();
-    if (urlNorm) {
-      if (customWorkspace && urlNorm === customWorkspace.slug) {
-        return customWorkspace.slug;
-      }
-      if (isValidWorkspaceSlug(urlNorm)) return urlNorm;
+    if (isValidWorkspaceSlug(urlNorm)) {
+      return getWorkspace(urlNorm);
     }
-
-    if (customWorkspace && storedSlug === customWorkspace.slug) {
-      return customWorkspace.slug;
-    }
-    if (isValidWorkspaceSlug(storedSlug)) return storedSlug;
-    return customWorkspace ? customWorkspace.slug : defaultWorkspace.slug;
-  }, [urlSlug, storedSlug, customWorkspace]);
-
-  const workspace = useMemo(() => {
-    if (customWorkspace && activeSlug === customWorkspace.slug) {
-      return customWorkspace;
-    }
-    return getWorkspace(activeSlug);
-  }, [activeSlug, customWorkspace]);
+    return getWorkspace(storedDemoSlug);
+  }, [
+    isAuthenticated,
+    customWorkspace,
+    emptyLiveWorkspace,
+    urlSlug,
+    storedDemoSlug,
+  ]);
 
   const setWorkspaceSlug = useCallback(
     (nextSlug: string) => {
-      const target =
-        customWorkspace && nextSlug === customWorkspace.slug
-          ? customWorkspace
-          : getWorkspace(nextSlug);
+      if (isAuthenticated) return;
+      const target = getWorkspace(nextSlug);
       try {
-        window.localStorage.setItem(STORAGE_KEY, target.slug);
-        window.dispatchEvent(new Event(STORAGE_EVENT));
+        window.localStorage.setItem(DEMO_SLUG_KEY, target.slug);
+        window.dispatchEvent(new Event(DEMO_SLUG_EVENT));
       } catch {
         // Ignore storage errors
       }
@@ -168,32 +208,31 @@ export function WorkspaceProvider({
       params.set("workspace", target.slug);
       router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     },
-    [customWorkspace, pathname, router, searchParams]
+    [isAuthenticated, pathname, router, searchParams]
   );
 
   const saveCustomWorkspace = useCallback(
     (ws: WorkspaceDataset) => {
       try {
-        window.localStorage.setItem(CUSTOM_WS_KEY, JSON.stringify(ws));
-        window.localStorage.setItem(STORAGE_KEY, ws.slug);
+        window.localStorage.setItem(customStorageKey, JSON.stringify(ws));
         window.dispatchEvent(new Event(CUSTOM_WS_EVENT));
-        window.dispatchEvent(new Event(STORAGE_EVENT));
       } catch {
         // Ignore storage errors
       }
     },
-    []
+    [customStorageKey]
   );
 
   const buildWorkspaceHref = useCallback(
     (path: string) => {
+      if (isAuthenticated) return path;
       const [base, hash] = path.split("#");
       const [cleanPath, existingQuery] = (base ?? "/").split("?");
       const params = new URLSearchParams(existingQuery ?? "");
       params.set("workspace", workspace.slug);
       return `${cleanPath || "/"}?${params.toString()}${hash ? `#${hash}` : ""}`;
     },
-    [workspace.slug]
+    [isAuthenticated, workspace.slug]
   );
 
   const overview = useMemo(
@@ -213,6 +252,8 @@ export function WorkspaceProvider({
 
   const value = useMemo<WorkspaceContextValue>(
     () => ({
+      isAuthenticated,
+      needsSetup,
       workspace,
       workspaces: allWorkspaces,
       customWorkspace,
@@ -224,6 +265,8 @@ export function WorkspaceProvider({
       actions,
     }),
     [
+      isAuthenticated,
+      needsSetup,
       workspace,
       allWorkspaces,
       customWorkspace,

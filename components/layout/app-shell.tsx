@@ -72,8 +72,13 @@ export function AppShell({
 }: AppShellProps) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { workspace, overview, intelligence, buildWorkspaceHref } =
-    useWorkspace();
+  const {
+    needsSetup,
+    workspace,
+    overview,
+    intelligence,
+    buildWorkspaceHref,
+  } = useWorkspace();
 
   const sidebarCollapsed = useSyncExternalStore(
     subscribeSidebarState,
@@ -405,14 +410,44 @@ export function AppShell({
             </div>
 
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 sm:justify-end">
-              <WorkspaceSwitcher />
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5D5B5] bg-[#FDF6E7] px-2.5 py-1 text-xs font-semibold text-[#7A5411]">
-                <span
-                  className="h-1.5 w-1.5 rounded-full bg-[#DF8B17]"
-                  aria-hidden="true"
-                />
-                {workspace.dataLabel}
-              </span>
+              {isAuthenticated ? (
+                <>
+                  <span className="inline-flex items-center gap-2 rounded-full border border-[#DDD6C8] bg-white px-3 py-1 text-xs font-semibold text-[#171614]">
+                    <span
+                      className="h-2 w-2 rounded-full bg-[#0E5E6F]"
+                      aria-hidden="true"
+                    />
+                    {workspace.name}
+                  </span>
+                  {needsSetup ? (
+                    <Link
+                      href="/setup"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#C7D7F5] bg-[#EFF4FD] px-2.5 py-1 text-xs font-semibold text-[#1B4FD8] hover:bg-[#E1ECFC]"
+                    >
+                      Setup required →
+                    </Link>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C2DFD5] bg-[#EDF7F3] px-2.5 py-1 text-xs font-semibold text-[#115E4D]">
+                      <span
+                        className="h-1.5 w-1.5 rounded-full bg-[#1B8A72]"
+                        aria-hidden="true"
+                      />
+                      Live workspace
+                    </span>
+                  )}
+                </>
+              ) : (
+                <>
+                  <WorkspaceSwitcher />
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5D5B5] bg-[#FDF6E7] px-2.5 py-1 text-xs font-semibold text-[#7A5411]">
+                    <span
+                      className="h-1.5 w-1.5 rounded-full bg-[#DF8B17]"
+                      aria-hidden="true"
+                    />
+                    {workspace.dataLabel}
+                  </span>
+                </>
+              )}
               <span className="hidden text-xs text-[#6A645C] xl:inline">
                 {workspace.reportingWindowLabel}
               </span>
@@ -424,7 +459,31 @@ export function AppShell({
           id="main-content"
           className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
         >
-          {children}
+          {needsSetup && pathname !== "/setup" ? (
+            <div className="mx-auto max-w-xl rounded-[24px] border border-[#E6E0D5] bg-white p-8 text-center shadow-[0_2px_10px_rgba(23,22,20,0.04)]">
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0E5E6F]">
+                Welcome, {userDisplayName}
+              </p>
+              <h1 className="font-editorial mt-2 text-3xl font-semibold text-[#171614]">
+                Set up your agency workspace
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-[#5E584F]">
+                Your account does not have any agency data uploaded yet. Add
+                tasks manually, upload a CSV/JSON export from your PM/CRM tool,
+                or push data via API to run live bottleneck diagnostics.
+              </p>
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <Link
+                  href="/setup"
+                  className="rounded-full bg-[#171614] px-5 py-2.5 text-xs font-semibold text-[#FAF8F4] hover:bg-[#2F2D29]"
+                >
+                  Connect or Upload Data →
+                </Link>
+              </div>
+            </div>
+          ) : (
+            children
+          )}
         </main>
 
         <footer className="border-t border-[#EAE4D8] bg-[#FAF8F4]">

@@ -12,8 +12,10 @@ export default async function DashboardLayout({
   children: ReactNode;
 }) {
   let isAuthenticated = false;
+  let userId: string | null = null;
   let userDisplayName = "Demo Guest";
   let userEmail = "Demo mode";
+  let userAgencyName = "My Agency";
   let initialCustomWorkspace: WorkspaceDataset | null = null;
 
   try {
@@ -25,9 +27,10 @@ export default async function DashboardLayout({
 
       if (user) {
         isAuthenticated = true;
+        userId = user.id;
         const { data: profile } = await supabase
           .from("profiles")
-          .select("full_name")
+          .select("full_name, agency_name")
           .eq("id", user.id)
           .maybeSingle();
 
@@ -39,8 +42,13 @@ export default async function DashboardLayout({
           user.email?.split("@")[0] ||
           "Agency User";
         userEmail = user.email ?? "";
+        userAgencyName =
+          profile?.agency_name ||
+          (typeof user.user_metadata?.agency_name === "string"
+            ? user.user_metadata.agency_name
+            : null) ||
+          "My Agency";
 
-        // Load latest saved user workspace if the user_workspaces table exists
         const { data: savedWs } = await supabase
           .from("user_workspaces")
           .select("dataset")
@@ -60,7 +68,12 @@ export default async function DashboardLayout({
 
   return (
     <Suspense fallback={<div className="min-h-screen bg-[#FAF8F4]" />}>
-      <WorkspaceProvider initialCustomWorkspace={initialCustomWorkspace}>
+      <WorkspaceProvider
+        isAuthenticated={isAuthenticated}
+        userId={userId}
+        userAgencyName={userAgencyName}
+        initialCustomWorkspace={initialCustomWorkspace}
+      >
         <AppShell
           isAuthenticated={isAuthenticated}
           userDisplayName={userDisplayName}
