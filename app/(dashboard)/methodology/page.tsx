@@ -26,10 +26,9 @@ export default function MethodologyPage() {
           <h1 className="font-editorial mt-1.5 text-3xl font-semibold tracking-tight text-[#171614] sm:text-4xl">
             Deterministic Rules &amp; Formulas
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-[#6A645C]">
-            BOTTLENECK DNA never guesses with opaque scores or black-box AI
-            percentages. Every metric and finding comes from an explicit rule
-            applied directly to the active workspace&apos;s records.
+          <p className="mt-1 text-xs text-[#6A645C]">
+            Full detection thresholds, formulas, and blameless diagnostic rules
+            for {workspace.name}.
           </p>
         </div>
         <Link

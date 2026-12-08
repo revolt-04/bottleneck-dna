@@ -5,7 +5,7 @@ import {
   BrandAuraBackdrop,
   BrandPaletteDots,
 } from "@/components/ui/brand-aura";
-import { ShieldCheckIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, ShieldCheckIcon } from "@/components/ui/icons";
 import type { AgencyDataset } from "@/lib/domain/types";
 import { runWhatIfSimulation } from "@/lib/intelligence/simulation";
 import type {
@@ -121,6 +121,7 @@ export function WhatIfSimulator({ dataset }: { dataset: AgencyDataset }) {
   const [reassignFrom, setReassignFrom] = useState(noBackupMember?.id ?? "");
   const [reassignTo, setReassignTo] = useState(fallbackPeer?.id ?? "");
   const [reassignCount, setReassignCount] = useState(2);
+  const [showAssumptions, setShowAssumptions] = useState(false);
 
   const interventions = useMemo<SimulationIntervention[]>(() => {
     const list: SimulationIntervention[] = [];
@@ -551,32 +552,53 @@ export function WhatIfSimulator({ dataset }: { dataset: AgencyDataset }) {
         </div>
       </section>
 
-      {/* Why Each Result Changed */}
-      <section className="rounded-[22px] border border-[#D4E6DF] bg-[#F1F8F5] p-5">
-        <div className="flex items-center gap-2 text-sm font-semibold text-[#103D33]">
-          <ShieldCheckIcon className="h-4 w-4 text-[#0E5E6F]" />
-          <span>Why the simulated results changed</span>
+      {/* Why Each Result Changed (Compact + Expandable Assumptions) */}
+      <section className="rounded-[20px] border border-[#D4E6DF] bg-[#F1F8F5] px-4 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#103D33]">
+            <ShieldCheckIcon className="h-4 w-4 text-[#0E5E6F]" />
+            <span>
+              {comparison.changeExplanations.length === 0
+                ? "Toggle a scenario above to compare baseline vs. simulated results."
+                : `${comparison.changeExplanations.length} active change${comparison.changeExplanations.length === 1 ? "" : "s"} applied to cloned data`}
+            </span>
+          </div>
+          {comparison.changeExplanations.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setShowAssumptions((prev) => !prev)}
+              aria-expanded={showAssumptions}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#0E5E6F] hover:text-[#103D33]"
+            >
+              <span>
+                {showAssumptions ? "Hide assumptions" : "View assumptions"}
+              </span>
+              <ChevronDownIcon
+                className={`h-3.5 w-3.5 transition-transform ${
+                  showAssumptions ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+          ) : null}
         </div>
-        {comparison.changeExplanations.length === 0 ? (
-          <p className="mt-2 text-xs text-[#1E5649]">
-            No interventions are active. Toggle one or more workflow changes
-            above to see a live before-and-after comparison.
-          </p>
-        ) : (
-          <ul className="mt-3 space-y-2.5 text-xs text-[#144B3F]">
+
+        {comparison.changeExplanations.length > 0 ? (
+          <ul className="mt-2.5 space-y-1.5 text-xs text-[#144B3F]">
             {comparison.changeExplanations.map((exp) => (
               <li
                 key={exp.interventionId}
-                className="rounded-xl border border-[#D4E6DF] bg-white/80 px-3.5 py-2.5"
+                className="rounded-xl border border-[#D4E6DF] bg-white/80 px-3 py-2"
               >
                 <p className="font-semibold text-[#103D33]">{exp.summary}</p>
-                <p className="mt-1 text-[#1E5649]">
-                  <strong>Assumption:</strong> {exp.assumptionNote}
-                </p>
+                {showAssumptions ? (
+                  <p className="mt-1 text-[11px] text-[#1E5649]">
+                    <strong>Assumption:</strong> {exp.assumptionNote}
+                  </p>
+                ) : null}
               </li>
             ))}
           </ul>
-        )}
+        ) : null}
       </section>
 
       {/* Bottleneck Diff Columns */}

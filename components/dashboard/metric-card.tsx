@@ -2,9 +2,7 @@
 
 import { useState } from "react";
 import {
-  BRAND_AURA_PRESETS,
   BrandAuraBackdrop,
-  BrandPaletteDots,
   type BrandAuraVariant,
 } from "@/components/ui/brand-aura";
 import { ChevronDownIcon } from "@/components/ui/icons";
@@ -46,42 +44,26 @@ interface MetricCardProps {
 }
 
 export function MetricCard({ metric, index }: MetricCardProps) {
-  const [showBreakdown, setShowBreakdown] = useState(false);
+  const [showFormula, setShowFormula] = useState(false);
   const style = SEVERITY_STYLES[metric.severity];
   const auraVariant = AURA_SEQUENCE[index % AURA_SEQUENCE.length] ?? "flow";
-  const auraLabel = BRAND_AURA_PRESETS[auraVariant].label;
-  const indexLabel = String(index + 1).padStart(2, "0");
   const breakdownId = `breakdown-${metric.id}`;
 
   return (
-    <article className="relative flex flex-col justify-between overflow-hidden rounded-[22px] border border-[#E6E0D5] bg-white p-5 shadow-[0_1px_3px_rgba(23,22,20,0.03)] transition-all hover:border-[#D5CCBD] hover:shadow-[0_6px_20px_rgba(23,22,20,0.05)]">
-      {/* Subtle Image-1 chromatic corner aura */}
+    <article className="relative flex flex-col justify-between overflow-hidden rounded-[20px] border border-[#E6E0D5] bg-white p-4 shadow-[0_1px_2px_rgba(23,22,20,0.03)] transition-colors hover:border-[#D5CCBD]">
       <BrandAuraBackdrop
         variant={auraVariant}
-        opacity={0.14}
-        className="h-36"
+        opacity={0.1}
+        className="h-24"
       />
 
       <div className="relative z-10">
-        {/* Top Editorial Index Bar (Image 1 signature) */}
-        <div className="flex items-center justify-between gap-2 pb-3">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7A7368]">
-            {auraLabel}
-          </span>
-          <div className="flex items-center gap-2">
-            <span className="h-px w-6 bg-[#CFC7B9]" aria-hidden="true" />
-            <span className="font-mono text-[11px] font-semibold text-[#5E584F]">
-              {indexLabel}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="text-sm font-semibold text-[#2E2B27]">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-xs font-semibold text-[#5E584F]">
             {metric.label}
           </h3>
           <span
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${style.badge}`}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${style.badge}`}
           >
             <span
               className={`h-1.5 w-1.5 rounded-full ${style.dot}`}
@@ -91,56 +73,44 @@ export function MetricCard({ metric, index }: MetricCardProps) {
           </span>
         </div>
 
-        <p className="font-editorial mt-3 text-4xl font-semibold tracking-tight text-[#171614] tabular-nums">
+        <p className="font-editorial mt-2 text-3xl font-semibold tracking-tight text-[#171614] tabular-nums">
           {metric.formattedValue}
         </p>
-        <p className="mt-1.5 text-xs leading-relaxed text-[#645E55]">
+        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#645E55]">
           {metric.subtext}
         </p>
       </div>
 
-      {/* Always-visible Formula + Tri-dot Signature */}
-      <div className="relative z-10 mt-4 space-y-2.5 border-t border-[#EFEAE0] pt-3.5">
-        <div className="rounded-xl border border-[#E8E2D6] bg-[#F7F4EE] px-3 py-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7A7368]">
-              Formula
-            </p>
-            <BrandPaletteDots variant={auraVariant} />
-          </div>
-          <p className="mt-1 break-words font-mono text-[11px] leading-relaxed text-[#2C2925]">
-            {metric.formula}
-          </p>
-        </div>
-
+      {/* Progressive disclosure for Formula & Live Calculation */}
+      <div className="relative z-10 mt-3 border-t border-[#F0EBE1] pt-2.5">
         <button
           type="button"
-          onClick={() => setShowBreakdown((prev) => !prev)}
-          aria-expanded={showBreakdown}
+          onClick={() => setShowFormula((prev) => !prev)}
+          aria-expanded={showFormula}
           aria-controls={breakdownId}
-          className="flex w-full items-center justify-between rounded-xl px-2 py-1.5 text-left text-xs font-semibold text-[#171614] transition-colors hover:bg-[#F4F0E8]"
+          className="flex w-full items-center justify-between rounded-lg px-1 py-0.5 text-left text-[11px] font-semibold text-[#5E584F] transition-colors hover:text-[#171614]"
         >
-          <span>
-            {showBreakdown ? "Hide live calculation" : "Show live calculation"}
-          </span>
+          <span>{showFormula ? "Hide formula" : "Formula & calculation"}</span>
           <ChevronDownIcon
-            className={`h-4 w-4 text-[#6A645C] transition-transform ${
-              showBreakdown ? "rotate-180" : ""
+            className={`h-3.5 w-3.5 transition-transform ${
+              showFormula ? "rotate-180" : ""
             }`}
           />
         </button>
 
-        {showBreakdown ? (
+        {showFormula ? (
           <div
             id={breakdownId}
-            className="rounded-xl border border-[#E2DACB] bg-[#FAF8F4] px-3 py-2.5 text-xs"
+            className="mt-2 space-y-1.5 rounded-xl border border-[#E8E2D6] bg-[#F7F4EE] px-3 py-2 text-[11px]"
           >
-            <p className="font-mono text-[11px] leading-relaxed text-[#171614]">
-              {metric.calculationBreakdown}
+            <p className="break-words font-mono text-[#2C2925]">
+              {metric.formula}
             </p>
-            <p className="mt-1.5 text-[11px] text-[#6A645C]">
-              Source: {metric.sourceScope} ({metric.supportingTaskIds.length}{" "}
-              records)
+            <p className="font-mono font-semibold text-[#0E5E6F]">
+              → {metric.calculationBreakdown}
+            </p>
+            <p className="text-[10px] text-[#7A7368]">
+              {metric.sourceScope} ({metric.supportingTaskIds.length} records)
             </p>
           </div>
         ) : null}

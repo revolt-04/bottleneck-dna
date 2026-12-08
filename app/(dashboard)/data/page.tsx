@@ -22,12 +22,11 @@ export default function DemoDataPage() {
           <h1 className="font-editorial mt-1.5 text-3xl font-semibold tracking-tight text-[#171614] sm:text-4xl">
             {workspace.name} — Raw Dataset
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-[#6A645C]">
-            Every KPI and finding is computed live from these{" "}
-            {workspace.tasks.length} tasks, {workspace.projects.length}{" "}
-            projects, {workspace.approvals.length} approvals, and{" "}
-            {workspace.headcount} roles (fixed ref date:{" "}
-            {workspace.referenceDate}).
+          <p className="mt-1 text-xs text-[#6A645C]">
+            {workspace.name}, {workspace.city} · {workspace.tasks.length} tasks
+            · {workspace.projects.length} projects ·{" "}
+            {workspace.approvals.length} approvals · ref{" "}
+            {workspace.referenceDate} (IST).
           </p>
         </div>
 

@@ -21,10 +21,9 @@ export default function SimulatorPage() {
           <h1 className="font-editorial mt-1.5 text-3xl font-semibold tracking-tight text-[#171614] sm:text-4xl">
             What-If Simulator
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-[#6A645C]">
-            Test structural workflow changes on {workspace.name} before rolling
-            them out. Baseline data is preserved and newly emerging bottlenecks
-            are flagged automatically.
+          <p className="mt-1 text-xs text-[#6A645C]">
+            Test delegations, backups, and reassignments on a safe copy of{" "}
+            {workspace.name}.
           </p>
         </div>
 

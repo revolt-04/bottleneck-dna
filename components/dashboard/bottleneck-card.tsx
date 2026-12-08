@@ -1,15 +1,8 @@
-import {
-  BRAND_AURA_PRESETS,
-  BrandAuraBackdrop,
-  BrandPaletteDots,
-  type BrandAuraVariant,
-} from "@/components/ui/brand-aura";
-import { ShieldCheckIcon } from "@/components/ui/icons";
-import type {
-  BottleneckRuleType,
-  DetectedBottleneck,
-  MetricSeverity,
-} from "@/lib/domain/types";
+"use client";
+
+import { useState } from "react";
+import { ChevronDownIcon, ShieldCheckIcon } from "@/components/ui/icons";
+import type { DetectedBottleneck, MetricSeverity } from "@/lib/domain/types";
 
 const SEVERITY_BADGE: Record<MetricSeverity, string> = {
   critical: "border-[#F1C9C0] bg-[#FDF1EE] text-[#A52E18]",
@@ -17,102 +10,87 @@ const SEVERITY_BADGE: Record<MetricSeverity, string> = {
   healthy: "border-[#C2DFD5] bg-[#EDF7F3] text-[#115E4D]",
 };
 
-const AURA_BY_RULE_TYPE: Record<BottleneckRuleType, BrandAuraVariant> = {
-  approval_concentration: "balance",
-  dependency_hub: "flow",
-  cross_project_handoff: "shift",
-};
-
 interface BottleneckCardProps {
   bottleneck: DetectedBottleneck;
 }
 
 export function BottleneckCard({ bottleneck }: BottleneckCardProps) {
-  const auraVariant = AURA_BY_RULE_TYPE[bottleneck.type];
-  const auraMeta = BRAND_AURA_PRESETS[auraVariant];
+  const [expanded, setExpanded] = useState(false);
 
   return (
-    <article className="relative overflow-hidden rounded-[24px] border border-[#E6E0D5] bg-white p-5 shadow-[0_1px_3px_rgba(23,22,20,0.03)] sm:p-6">
-      <BrandAuraBackdrop
-        variant={auraVariant}
-        opacity={0.14}
-        className="h-44"
-      />
-
-      <div className="relative z-10">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="rounded-full bg-[#171614] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#FAF8F4]">
-              {bottleneck.ruleId}
-            </span>
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6A645C]">
-              {bottleneck.ruleName}
-            </span>
-            <span className="hidden text-xs text-[#A39B8F] sm:inline">·</span>
-            <span className="hidden font-mono text-[10px] uppercase tracking-[0.14em] text-[#7A7368] sm:inline">
-              {auraMeta.label}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <BrandPaletteDots variant={auraVariant} />
-            <span
-              className={`inline-flex items-center rounded-full border px-3 py-0.5 text-xs font-semibold tabular-nums ${
-                SEVERITY_BADGE[bottleneck.severity]
-              }`}
-            >
-              {bottleneck.impactedHours}h blocked ·{" "}
-              {bottleneck.affectedProjectIds.length} projects
-            </span>
-          </div>
+    <article className="rounded-[20px] border border-[#E6E0D5] bg-white p-4 shadow-[0_1px_2px_rgba(23,22,20,0.03)] sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-[#171614] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#FAF8F4]">
+            {bottleneck.ruleId}
+          </span>
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#7A7368]">
+            {bottleneck.ruleName}
+          </span>
         </div>
 
-        <h3 className="font-editorial mt-3.5 text-xl font-semibold text-[#171614] sm:text-2xl">
-          {bottleneck.title}
-        </h3>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#524C44]">
-          {bottleneck.structuralExplanation}
-        </p>
-
-        {/* Proof Grid on Warm Cream Tiles */}
-        <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {bottleneck.evidence.map((item) => (
-            <div
-              key={item.label}
-              className="rounded-2xl border border-[#EAE4D8] bg-[#FAF8F4] px-3.5 py-3"
-            >
-              <dt className="text-[11px] font-medium text-[#7A7368]">
-                {item.label}
-              </dt>
-              <dd className="mt-1 text-sm font-semibold text-[#171614] tabular-nums">
-                {item.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-
-        {/* Formula + Live Proof */}
-        <div className="mt-4 rounded-2xl border border-[#E8E2D6] bg-[#F7F4EE] px-4 py-3">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7A7368]">
-            Detection formula &amp; proof
-          </p>
-          <p className="mt-1 font-mono text-xs text-[#2C2925]">
-            {bottleneck.formula}
-          </p>
-          <p className="mt-1 font-mono text-xs font-semibold text-[#0E5E6F]">
-            → {bottleneck.calculationBreakdown}
-          </p>
-        </div>
-
-        {/* Blameless Structural Context */}
-        <div className="mt-3.5 flex items-start gap-2.5 rounded-2xl border border-[#D4E6DF] bg-[#F1F8F5] px-4 py-3 text-xs leading-relaxed text-[#144B3F]">
-          <ShieldCheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#0E5E6F]" />
-          <p>
-            <span className="font-semibold">Structural view: </span>
-            {bottleneck.blamelessContext}
-          </p>
-        </div>
+        <span
+          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
+            SEVERITY_BADGE[bottleneck.severity]
+          }`}
+        >
+          {bottleneck.impactedHours}h · {bottleneck.affectedProjectIds.length}{" "}
+          projects
+        </span>
       </div>
+
+      <h3 className="font-editorial mt-2 text-lg font-semibold text-[#171614] sm:text-xl">
+        {bottleneck.title}
+      </h3>
+      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#5E584F]">
+        {bottleneck.structuralExplanation}
+      </p>
+
+      {/* Compact inline evidence strip + Details toggle */}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#F0EBE1] pt-3">
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+          {bottleneck.evidence.map((item) => (
+            <span
+              key={item.label}
+              className="rounded-full border border-[#EAE4D8] bg-[#FAF8F4] px-2.5 py-0.5 text-[#4C463E]"
+            >
+              <span className="text-[#7A7368]">{item.label}:</span>{" "}
+              <strong className="font-semibold text-[#171614]">
+                {item.value}
+              </strong>
+            </span>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setExpanded((prev) => !prev)}
+          aria-expanded={expanded}
+          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#DDD6C8] bg-[#FAF8F4] px-3 py-1 text-xs font-semibold text-[#171614] hover:bg-[#EFEAE0]"
+        >
+          <span>{expanded ? "Hide details" : "Details"}</span>
+          <ChevronDownIcon
+            className={`h-3.5 w-3.5 text-[#6A645C] transition-transform ${
+              expanded ? "rotate-180" : ""
+            }`}
+          />
+        </button>
+      </div>
+
+      {expanded ? (
+        <div className="mt-3 space-y-2.5 border-t border-[#E6E0D5] pt-3 text-xs">
+          <div className="rounded-xl border border-[#E8E2D6] bg-[#F7F4EE] px-3.5 py-2.5 font-mono text-[11px]">
+            <p className="text-[#2C2925]">{bottleneck.formula}</p>
+            <p className="mt-1 font-semibold text-[#0E5E6F]">
+              → {bottleneck.calculationBreakdown}
+            </p>
+          </div>
+          <div className="flex items-start gap-2 rounded-xl border border-[#D4E6DF] bg-[#F1F8F5] px-3.5 py-2.5 text-[#144B3F]">
+            <ShieldCheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0E5E6F]" />
+            <p>{bottleneck.blamelessContext}</p>
+          </div>
+        </div>
+      ) : null}
     </article>
   );
 }

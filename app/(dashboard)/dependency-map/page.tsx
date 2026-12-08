@@ -21,10 +21,9 @@ export default function DependencyMapPage() {
           <h1 className="font-editorial mt-1.5 text-3xl font-semibold tracking-tight text-[#171614] sm:text-4xl">
             Interactive Dependency Map
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-[#6A645C]">
-            Trace how roles, approval gates, tasks, and client projects connect
-            in {workspace.name}. Click any node or select a finding to
-            illuminate its chain.
+          <p className="mt-1 text-xs text-[#6A645C]">
+            Click any node or select a finding to trace upstream causes and
+            downstream impact in {workspace.name}.
           </p>
         </div>
 

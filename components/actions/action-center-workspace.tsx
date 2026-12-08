@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { BrandPaletteDots } from "@/components/ui/brand-aura";
-import { ChevronDownIcon, ShieldCheckIcon } from "@/components/ui/icons";
+import { ChevronDownIcon } from "@/components/ui/icons";
+import { useWorkspace } from "@/components/workspace/workspace-provider";
 import type {
   ActionItem,
   ActionPriority,
@@ -58,6 +58,7 @@ export function ActionCenterWorkspace({
   actions,
   deduplicatedBlockedHours,
 }: ActionCenterWorkspaceProps) {
+  const { buildWorkspaceHref } = useWorkspace();
   const rawStored = useSyncExternalStore(
     subscribeToActionStore,
     getClientSnapshot,
@@ -77,9 +78,7 @@ export function ActionCenterWorkspace({
   const [priorityFilter, setPriorityFilter] = useState<"all" | ActionPriority>(
     "all"
   );
-  const [expandedEvidenceIds, setExpandedEvidenceIds] = useState<
-    Record<string, boolean>
-  >({});
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [confirmDismissId, setConfirmDismissId] = useState<string | null>(null);
   const [confirmResetAll, setConfirmResetAll] = useState(false);
 
@@ -133,33 +132,31 @@ export function ActionCenterWorkspace({
   }, [actions, statuses, statusFilter, priorityFilter]);
 
   return (
-    <div className="space-y-6">
-      {/* Honest Local Planning Scope Notice */}
+    <div className="space-y-5">
+      {/* Concise Local State Notice */}
       <div
         role="note"
-        className="flex flex-col gap-2 rounded-2xl border border-[#E9D7B0] bg-[#FDF6E7] px-4 py-3 text-xs text-[#7A5411] sm:flex-row sm:items-center sm:justify-between"
+        className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E9D7B0] bg-[#FDF6E7] px-4 py-2.5 text-xs text-[#7A5411]"
       >
-        <p className="leading-relaxed">
-          <strong className="font-semibold">Local planning state:</strong>{" "}
-          Marking recommendations as Planned, Completed, or Dismissed is saved
-          locally in this browser for tracking and does not alter live agency
-          operations or underlying task records.
+        <p>
+          Statuses are saved locally in this browser for planning only and do
+          not alter live operations.
         </p>
         {Object.keys(statuses).length > 0 ? (
           confirmResetAll ? (
             <div className="flex shrink-0 items-center gap-2">
-              <span className="font-semibold">Reset all statuses?</span>
+              <span className="font-semibold">Reset all?</span>
               <button
                 type="button"
                 onClick={resetAllStatuses}
-                className="rounded-full bg-[#A52E18] px-3 py-1 text-[11px] font-semibold text-white hover:opacity-90"
+                className="rounded-full bg-[#A52E18] px-2.5 py-0.5 text-[11px] font-semibold text-white"
               >
-                Confirm reset
+                Confirm
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmResetAll(false)}
-                className="rounded-full border border-[#D8C59B] bg-white px-3 py-1 text-[11px] font-semibold text-[#171614]"
+                className="rounded-full border border-[#D8C59B] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#171614]"
               >
                 Cancel
               </button>
@@ -168,63 +165,60 @@ export function ActionCenterWorkspace({
             <button
               type="button"
               onClick={() => setConfirmResetAll(true)}
-              className="shrink-0 rounded-full border border-[#D8C59B] bg-white px-3 py-1 text-[11px] font-semibold text-[#171614] hover:bg-[#FAF8F4]"
+              className="shrink-0 rounded-full border border-[#D8C59B] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#171614] hover:bg-[#FAF8F4]"
             >
-              Reset all statuses
+              Reset statuses
             </button>
           )
         ) : null}
       </div>
 
-      {/* Summary Cards */}
+      {/* Compact Summary Strip */}
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <div className="rounded-[20px] border border-[#E6E0D5] bg-white p-4">
-          <dt className="text-xs font-medium text-[#7A7368]">Open Actions</dt>
-          <dd className="font-editorial mt-1 text-3xl font-semibold tabular-nums text-[#171614]">
+        <div className="rounded-[18px] border border-[#E6E0D5] bg-white px-4 py-3">
+          <dt className="text-[11px] font-medium text-[#7A7368]">Open</dt>
+          <dd className="font-editorial mt-0.5 text-2xl font-semibold tabular-nums text-[#171614]">
             {counts.open}
           </dd>
         </div>
-        <div className="rounded-[20px] border border-[#E6E0D5] bg-white p-4">
-          <dt className="text-xs font-medium text-[#7A7368]">Planned</dt>
-          <dd className="font-editorial mt-1 text-3xl font-semibold tabular-nums text-[#1B4FD8]">
+        <div className="rounded-[18px] border border-[#E6E0D5] bg-white px-4 py-3">
+          <dt className="text-[11px] font-medium text-[#7A7368]">Planned</dt>
+          <dd className="font-editorial mt-0.5 text-2xl font-semibold tabular-nums text-[#1B4FD8]">
             {counts.planned}
           </dd>
         </div>
-        <div className="rounded-[20px] border border-[#E6E0D5] bg-white p-4">
-          <dt className="text-xs font-medium text-[#7A7368]">Completed</dt>
-          <dd className="font-editorial mt-1 text-3xl font-semibold tabular-nums text-[#115E4D]">
+        <div className="rounded-[18px] border border-[#E6E0D5] bg-white px-4 py-3">
+          <dt className="text-[11px] font-medium text-[#7A7368]">Completed</dt>
+          <dd className="font-editorial mt-0.5 text-2xl font-semibold tabular-nums text-[#115E4D]">
             {counts.completed}
           </dd>
         </div>
-        <div className="rounded-[20px] border border-[#E6E0D5] bg-white p-4">
-          <dt className="text-xs font-medium text-[#7A7368]">Dismissed</dt>
-          <dd className="font-editorial mt-1 text-3xl font-semibold tabular-nums text-[#8A8276]">
+        <div className="rounded-[18px] border border-[#E6E0D5] bg-white px-4 py-3">
+          <dt className="text-[11px] font-medium text-[#7A7368]">Dismissed</dt>
+          <dd className="font-editorial mt-0.5 text-2xl font-semibold tabular-nums text-[#8A8276]">
             {counts.dismissed}
           </dd>
         </div>
-        <div className="col-span-2 rounded-[20px] border border-[#E6E0D5] bg-white p-4 lg:col-span-1">
-          <dt className="text-xs font-medium text-[#7A7368]">
-            Total Unique Exposure
+        <div className="col-span-2 rounded-[18px] border border-[#E6E0D5] bg-white px-4 py-3 lg:col-span-1">
+          <dt className="text-[11px] font-medium text-[#7A7368]">
+            Unique Exposure
           </dt>
-          <dd className="font-editorial mt-1 text-3xl font-semibold tabular-nums text-[#171614]">
+          <dd className="font-editorial mt-0.5 text-2xl font-semibold tabular-nums text-[#171614]">
             {deduplicatedBlockedHours}h
           </dd>
         </div>
       </dl>
 
-      {/* Filter Bar */}
-      <div className="flex flex-col gap-3 rounded-[22px] border border-[#E6E0D5] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7A7368]">
-            Status
-          </span>
+      {/* Compact Filter Bar */}
+      <div className="flex flex-col gap-2.5 rounded-[20px] border border-[#E6E0D5] bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-1.5">
           {(["all", "open", "planned", "completed", "dismissed"] as const).map(
             (st) => (
               <button
                 key={st}
                 type="button"
                 onClick={() => setStatusFilter(st)}
-                className={`rounded-full border px-3 py-1 text-xs font-semibold capitalize transition-colors ${
+                className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize transition-colors ${
                   statusFilter === st
                     ? "border-[#171614] bg-[#171614] text-[#FAF8F4]"
                     : "border-[#E6E0D5] bg-[#FAF8F4] text-[#5E584F] hover:bg-[#F0EBE1]"
@@ -236,7 +230,7 @@ export function ActionCenterWorkspace({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <label
             htmlFor="action-priority-filter"
             className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7A7368]"
@@ -249,9 +243,9 @@ export function ActionCenterWorkspace({
             onChange={(e) =>
               setPriorityFilter(e.target.value as "all" | ActionPriority)
             }
-            className="rounded-xl border border-[#DDD6C8] bg-[#FAF8F4] px-3 py-1.5 text-xs text-[#171614]"
+            className="rounded-xl border border-[#DDD6C8] bg-[#FAF8F4] px-2.5 py-1 text-xs text-[#171614]"
           >
-            <option value="all">All priorities</option>
+            <option value="all">All</option>
             <option value="P1">P1 — Immediate</option>
             <option value="P2">P2 — This Sprint</option>
             <option value="P3">P3 — Planned</option>
@@ -260,168 +254,145 @@ export function ActionCenterWorkspace({
         </div>
       </div>
 
-      {/* Action Cards */}
+      {/* Compact Action Cards */}
       {filteredActions.length === 0 ? (
-        <div className="rounded-[24px] border border-dashed border-[#DDD6C8] bg-white p-10 text-center text-sm text-[#6A645C]">
-          No recommendations match the selected status and priority filters.
+        <div className="rounded-[20px] border border-dashed border-[#DDD6C8] bg-white p-8 text-center text-sm text-[#6A645C]">
+          No recommendations match the selected filters.
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {filteredActions.map((action) => {
             const currentStatus = getStatus(action.id);
-            const showEvidence = Boolean(expandedEvidenceIds[action.id]);
+            const isExpanded = Boolean(expandedIds[action.id]);
             const isDismissed = currentStatus === "dismissed";
 
             return (
               <article
                 key={action.id}
-                className={`rounded-[24px] border border-[#E6E0D5] bg-white p-5 shadow-[0_1px_3px_rgba(23,22,20,0.03)] transition-opacity sm:p-6 ${
-                  isDismissed ? "opacity-65" : ""
+                className={`rounded-[20px] border border-[#E6E0D5] bg-white px-4 py-4 shadow-[0_1px_2px_rgba(23,22,20,0.03)] transition-opacity sm:px-5 ${
+                  isDismissed ? "opacity-60" : ""
                 }`}
               >
-                {/* Top Metadata Row */}
-                <div className="flex flex-wrap items-center justify-between gap-2.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-[#171614] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#FAF8F4]">
-                      {action.priorityLabel}
-                    </span>
-                    <span
-                      className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${
-                        SEVERITY_BADGE[action.severity]
-                      }`}
-                    >
-                      {action.severity}
-                    </span>
-                    <span className="font-mono text-[11px] text-[#7A7368]">
-                      {action.ruleId}
-                    </span>
-                  </div>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="rounded-full bg-[#171614] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#FAF8F4]">
+                        {action.priority}
+                      </span>
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold capitalize ${
+                          SEVERITY_BADGE[action.severity]
+                        }`}
+                      >
+                        {action.severity}
+                      </span>
+                      <span className="font-mono text-[10px] text-[#7A7368]">
+                        {action.ruleId}
+                      </span>
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold capitalize ${
+                          STATUS_BADGE[currentStatus]
+                        }`}
+                      >
+                        {currentStatus}
+                      </span>
+                    </div>
 
-                  <div className="flex items-center gap-2">
-                    <BrandPaletteDots variant="radiance" />
-                    <span
-                      className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${
-                        STATUS_BADGE[currentStatus]
-                      }`}
-                    >
-                      {currentStatus}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Title & Related Bottleneck */}
-                <h2 className="font-editorial mt-3 text-xl font-semibold text-[#171614] sm:text-2xl">
-                  {action.title}
-                </h2>
-                <p className="mt-1 text-xs text-[#6A645C]">
-                  Related bottleneck:{" "}
-                  <strong className="text-[#171614]">
-                    {action.relatedFindingTitle}
-                  </strong>{" "}
-                  ({action.blockedHoursImpact}h scope ·{" "}
-                  {action.blockedTasksImpact} stalled tasks)
-                </p>
-
-                {/* Core Intervention Details */}
-                <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-3">
-                  <div className="rounded-2xl border border-[#D4E6DF] bg-[#F1F8F5] p-3.5 text-xs leading-relaxed text-[#144B3F]">
-                    <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#0E5E6F]">
-                      Recommended Intervention
-                    </p>
-                    <p className="mt-1 font-medium text-[#103D33]">
-                      {action.recommendedIntervention}
+                    <h2 className="font-editorial text-lg font-semibold leading-snug text-[#171614] sm:text-xl">
+                      {action.title}
+                    </h2>
+                    <p className="text-xs text-[#6A645C]">
+                      Linked: {action.relatedFindingTitle} ·{" "}
+                      <span className="font-mono font-semibold text-[#171614]">
+                        {action.blockedHoursImpact}h
+                      </span>{" "}
+                      · {action.blockedTasksImpact} tasks
                     </p>
                   </div>
 
-                  <div className="rounded-2xl border border-[#EAE4D8] bg-[#FAF8F4] p-3.5 text-xs leading-relaxed text-[#4C463E]">
-                    <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#7A7368]">
-                      Reason
-                    </p>
-                    <p className="mt-1">{action.reason}</p>
-                  </div>
-
-                  <div className="rounded-2xl border border-[#EAE4D8] bg-[#FAF8F4] p-3.5 text-xs leading-relaxed text-[#4C463E]">
-                    <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#7A7368]">
-                      Expected Operational Effect
-                    </p>
-                    <p className="mt-1">{action.expectedEffect}</p>
-                  </div>
-                </div>
-
-                {/* Affected Roles & Projects */}
-                <div className="mt-3.5 flex flex-wrap items-center gap-2 text-xs">
-                  {action.affectedEmployees.map((emp) => (
-                    <span
-                      key={emp.id}
-                      className="rounded-full border border-[#DFD8CA] bg-[#F4F0E8] px-3 py-1 font-medium text-[#171614]"
-                    >
-                      {emp.name} ({emp.role})
-                    </span>
-                  ))}
-                  {action.affectedProjects.map((proj) => (
-                    <span
-                      key={proj.id}
-                      className="rounded-full border border-[#E6E0D5] bg-white px-2.5 py-1 text-[#5E584F]"
-                    >
-                      {proj.name}
-                    </span>
-                  ))}
-                </div>
-
-                {/* Expandable Supporting Evidence & Assumptions */}
-                <div className="mt-4 rounded-2xl border border-[#E8E2D6] bg-[#F7F4EE]">
                   <button
                     type="button"
                     onClick={() =>
-                      setExpandedEvidenceIds((prev) => ({
+                      setExpandedIds((prev) => ({
                         ...prev,
                         [action.id]: !prev[action.id],
                       }))
                     }
-                    aria-expanded={showEvidence}
-                    className="flex w-full items-center justify-between px-4 py-2.5 text-left text-xs font-semibold text-[#171614]"
+                    aria-expanded={isExpanded}
+                    className="inline-flex shrink-0 items-center gap-1 self-start rounded-full border border-[#DDD6C8] bg-[#FAF8F4] px-3 py-1 text-xs font-semibold text-[#171614] hover:bg-[#EFEAE0]"
                   >
-                    <span className="inline-flex items-center gap-1.5">
-                      <ShieldCheckIcon className="h-3.5 w-3.5 text-[#0E5E6F]" />
-                      Inspect Supporting Evidence &amp; Assumptions (
-                      {action.supportingEvidence.length})
-                    </span>
+                    <span>{isExpanded ? "Hide details" : "Details"}</span>
                     <ChevronDownIcon
-                      className={`h-4 w-4 text-[#6A645C] transition-transform ${
-                        showEvidence ? "rotate-180" : ""
+                      className={`h-3.5 w-3.5 text-[#6A645C] transition-transform ${
+                        isExpanded ? "rotate-180" : ""
                       }`}
                     />
                   </button>
-
-                  {showEvidence ? (
-                    <div className="grid grid-cols-1 gap-4 border-t border-[#E6E0D5] px-4 py-3.5 text-xs md:grid-cols-2">
-                      <div>
-                        <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#7A7368]">
-                          Supporting Evidence
-                        </p>
-                        <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#2E2B27]">
-                          {action.supportingEvidence.map((item) => (
-                            <li key={item}>{item}</li>
-                          ))}
-                        </ul>
-                      </div>
-                      <div>
-                        <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#7A7368]">
-                          Assumptions
-                        </p>
-                        <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#5E584F]">
-                          {action.assumptions.map((item) => (
-                            <li key={item}>{item}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-                  ) : null}
                 </div>
 
-                {/* Action Management Controls & Deep Links */}
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#EFEAE0] pt-4">
-                  <div className="flex flex-wrap items-center gap-2">
+                <p className="mt-2.5 text-xs leading-relaxed text-[#144B3F]">
+                  <span className="font-semibold text-[#0E5E6F]">Action: </span>
+                  {action.recommendedIntervention}
+                </p>
+
+                {/* Expanded Reasoning, Evidence & Assumptions */}
+                {isExpanded ? (
+                  <div className="mt-3.5 grid grid-cols-1 gap-3 border-t border-[#E6E0D5] pt-3.5 text-xs md:grid-cols-3">
+                    <div className="space-y-1.5 rounded-xl border border-[#EAE4D8] bg-[#FAF8F4] p-3">
+                      <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#7A7368]">
+                        Why &amp; Expected Effect
+                      </p>
+                      <p className="text-[#4C463E]">{action.reason}</p>
+                      <p className="pt-1 text-[#144B3F]">
+                        <strong>Effect:</strong> {action.expectedEffect}
+                      </p>
+                    </div>
+
+                    <div className="space-y-1.5 rounded-xl border border-[#EAE4D8] bg-[#FAF8F4] p-3">
+                      <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#7A7368]">
+                        Supporting Evidence
+                      </p>
+                      <ul className="list-disc space-y-0.5 pl-4 text-[#2E2B27]">
+                        {action.supportingEvidence.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                      <div className="flex flex-wrap gap-1 pt-1">
+                        {action.affectedEmployees.map((emp) => (
+                          <span
+                            key={emp.id}
+                            className="rounded-full border border-[#DFD8CA] bg-white px-2 py-0.5 text-[11px] font-medium text-[#171614]"
+                          >
+                            {emp.name}
+                          </span>
+                        ))}
+                        {action.affectedProjects.map((proj) => (
+                          <span
+                            key={proj.id}
+                            className="rounded-full border border-[#E6E0D5] bg-white px-2 py-0.5 text-[11px] text-[#5E584F]"
+                          >
+                            {proj.name}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5 rounded-xl border border-[#EAE4D8] bg-[#FAF8F4] p-3">
+                      <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#7A7368]">
+                        Assumptions
+                      </p>
+                      <ul className="list-disc space-y-0.5 pl-4 text-[#5E584F]">
+                        {action.assumptions.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                ) : null}
+
+                {/* Status Controls & Deep Links */}
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#F0EBE1] pt-3">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() =>
@@ -430,15 +401,13 @@ export function ActionCenterWorkspace({
                           currentStatus === "planned" ? "open" : "planned"
                         )
                       }
-                      className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                         currentStatus === "planned"
                           ? "border-[#1B4FD8] bg-[#1B4FD8] text-white"
                           : "border-[#DDD6C8] bg-white text-[#171614] hover:bg-[#F4F0E8]"
                       }`}
                     >
-                      {currentStatus === "planned"
-                        ? "Planned ✓"
-                        : "Mark Planned"}
+                      {currentStatus === "planned" ? "Planned ✓" : "Plan"}
                     </button>
 
                     <button
@@ -449,7 +418,7 @@ export function ActionCenterWorkspace({
                           currentStatus === "completed" ? "open" : "completed"
                         )
                       }
-                      className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                         currentStatus === "completed"
                           ? "border-[#115E4D] bg-[#115E4D] text-white"
                           : "border-[#DDD6C8] bg-white text-[#171614] hover:bg-[#F4F0E8]"
@@ -457,35 +426,35 @@ export function ActionCenterWorkspace({
                     >
                       {currentStatus === "completed"
                         ? "Completed ✓"
-                        : "Mark Completed"}
+                        : "Complete"}
                     </button>
 
                     {currentStatus === "dismissed" ? (
                       <button
                         type="button"
                         onClick={() => updateActionStatus(action.id, "open")}
-                        className="rounded-full border border-[#DDD6C8] bg-[#FAF8F4] px-3 py-1.5 text-xs font-semibold text-[#171614] hover:bg-[#EFEAE0]"
+                        className="rounded-full border border-[#DDD6C8] bg-[#FAF8F4] px-2.5 py-1 text-[11px] font-semibold text-[#171614]"
                       >
                         Restore
                       </button>
                     ) : confirmDismissId === action.id ? (
-                      <div className="inline-flex items-center gap-1.5 rounded-full border border-[#F1C9C0] bg-[#FDF1EE] px-2.5 py-1 text-xs">
+                      <div className="inline-flex items-center gap-1.5 rounded-full border border-[#F1C9C0] bg-[#FDF1EE] px-2.5 py-0.5 text-[11px]">
                         <span className="font-semibold text-[#A52E18]">
-                          Dismiss action?
+                          Dismiss?
                         </span>
                         <button
                           type="button"
                           onClick={() =>
                             updateActionStatus(action.id, "dismissed")
                           }
-                          className="rounded-full bg-[#A52E18] px-2.5 py-0.5 text-[11px] font-semibold text-white"
+                          className="rounded-full bg-[#A52E18] px-2 py-0.5 text-[10px] font-semibold text-white"
                         >
                           Confirm
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDismissId(null)}
-                          className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[#171614]"
+                          className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#171614]"
                         >
                           Cancel
                         </button>
@@ -494,33 +463,33 @@ export function ActionCenterWorkspace({
                       <button
                         type="button"
                         onClick={() => setConfirmDismissId(action.id)}
-                        className="rounded-full border border-transparent px-3 py-1.5 text-xs font-semibold text-[#7A7368] hover:border-[#F1C9C0] hover:bg-[#FDF1EE] hover:text-[#A52E18]"
+                        className="rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#7A7368] hover:bg-[#FDF1EE] hover:text-[#A52E18]"
                       >
                         Dismiss
                       </button>
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <div className="flex items-center gap-2 text-[11px]">
                     <Link
-                      href="/intelligence"
-                      className="font-semibold text-[#171614] underline underline-offset-4 hover:text-[#0E5E6F]"
+                      href={buildWorkspaceHref("/intelligence")}
+                      className="font-semibold text-[#171614] underline underline-offset-2 hover:text-[#0E5E6F]"
                     >
-                      View Finding
+                      Finding
                     </Link>
                     <span className="text-[#CFC7B9]">·</span>
                     <Link
-                      href="/dependency-map"
-                      className="font-semibold text-[#171614] underline underline-offset-4 hover:text-[#0E5E6F]"
+                      href={buildWorkspaceHref("/dependency-map")}
+                      className="font-semibold text-[#171614] underline underline-offset-2 hover:text-[#0E5E6F]"
                     >
-                      Dependency Map
+                      Map
                     </Link>
                     <span className="text-[#CFC7B9]">·</span>
                     <Link
-                      href="/simulator"
-                      className="font-semibold text-[#0E5E6F] underline underline-offset-4 hover:text-[#171614]"
+                      href={buildWorkspaceHref("/simulator")}
+                      className="font-semibold text-[#0E5E6F] underline underline-offset-2 hover:text-[#171614]"
                     >
-                      Simulate Impact
+                      Simulate
                     </Link>
                   </div>
                 </div>

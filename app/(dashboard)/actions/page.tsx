@@ -22,10 +22,9 @@ export default function ActionCenterPage() {
           <h1 className="font-editorial mt-1.5 text-3xl font-semibold tracking-tight text-[#171614] sm:text-4xl">
             Action Center
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-[#6A645C]">
-            Prioritized interventions generated directly from detected
-            bottlenecks in {workspace.name}, with evidence, assumptions, and
-            expected effects.
+          <p className="mt-1 text-xs text-[#6A645C]">
+            {actions.length} prioritized interventions grounded in{" "}
+            {workspace.name}&apos;s detected bottlenecks.
           </p>
         </div>
 

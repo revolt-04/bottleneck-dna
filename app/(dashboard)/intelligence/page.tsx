@@ -21,9 +21,9 @@ export default function IntelligencePage() {
           <h1 className="font-editorial mt-1.5 text-3xl font-semibold tracking-tight text-[#171614] sm:text-4xl">
             Bottleneck Intelligence
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-[#6A645C]">
-            Deterministic findings across five structural categories, backed by
-            concrete task evidence and interval-merged impact math.
+          <p className="mt-1 text-xs text-[#6A645C]">
+            {workspace.name}, {workspace.city} · {intelligence.findings.length}{" "}
+            findings across 5 deterministic rules.
           </p>
         </div>
 
