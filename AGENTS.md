@@ -15,3 +15,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+---
+
+## BOTTLENECK DNA — Agent & Engineering Conventions
+
+- **Deterministic Core:** Never introduce LLM calls into `lib/engine/`, `lib/intelligence/`, `lib/graph/`, or `lib/import/`. Keep all calculations pure, deterministic, and unit-tested.
+- **Blameless Design:** Findings describe structural workflow coupling, approval concentration, and missing backups—never individual employee scores.
+- **Strict TypeScript:** `strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, and `noFallthroughCasesInSwitch` are enabled in `tsconfig.json`. Zero `any`, zero `@ts-ignore`, and avoid `!` assertions.
+- **Auth & Demo Isolation:** Never mix Demo Mode datasets into authenticated Supabase accounts. Keep `POST /api/workspaces` authenticated and rate-limited.
+- **Database Migrations:** Keep all SQL in `supabase/migrations/` with RLS enabled; never modify already-applied migrations.
+- **Verification Gate:** Run `npx tsc --noEmit`, `npm run lint`, `npm test`, and `npm run build` after changes.
