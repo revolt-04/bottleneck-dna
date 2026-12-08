@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BOTTLENECK DNA
 
-## Getting Started
+Deterministic workflow diagnostics for small creative and marketing agencies (5–50 people).
 
-First, run the development server:
+BOTTLENECK DNA uncovers hidden approval queues, single-role dependency hubs, and cross-project handoff stalls using explicit, auditable rules—never AI guesswork and never employee blame.
+
+## Phase 1 Foundation
+
+- **Responsive App Shell & Navigation**: Desktop sidebar + accessible mobile drawer with persistent **Demo data** labeling.
+- **Realistic Demo Agency Dataset**: *Northstar Creative Studio* (14 people, 6 active projects, 26 tasks) with deliberate structural bottlenecks and a healthy baseline project (`Kestrel Coffee — Social Retainer`) for direct contrast.
+- **Overview Dashboard (`/`)**: 6 live-calculated impact metric cards (each showing its exact formula and expandable live math breakdown), detected structural bottlenecks (`R-01`, `R-02`, `R-03`), and project-level delay impact table.
+- **Demo Data Inspector (`/data`)**: Filterable table of all source tasks, dependencies, and approval gates so anyone can audit every formula by hand.
+- **Rules & Formulas (`/methodology`)**: Transparent documentation of detection thresholds, KPI formulas, and blameless structural design.
+
+## Local Development
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Verification Commands
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npx tsc --noEmit   # Strict TypeScript check
+npm run lint       # ESLint check
+npm test           # Unit tests for deterministic formulas & rules
+npm run build      # Production build verification
+```
 
-## Learn More
+## Environment Variables
 
-To learn more about Next.js, take a look at the following resources:
+Copy `.env.example` to `.env.local` and configure:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `NEXT_PUBLIC_SUPABASE_URL` *(required for authentication)*: Your Supabase project URL.
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` *(required for authentication)*: Your Supabase project anon public key.
+- `NEXT_PUBLIC_SITE_URL` *(optional)*: Canonical base URL used for auth callbacks, Open Graph metadata, `sitemap.xml`, and `robots.txt` (defaults to `http://localhost:3000` locally or `https://bottleneck-dna.vercel.app`).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Database Migrations
 
-## Deploy on Vercel
+All SQL migrations live in `supabase/migrations/`:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `20261208000001_create_profiles.sql`: Creates `public.profiles`, automatic user-provisioning trigger on `auth.users`, and strict Row Level Security (RLS) policies so authenticated users can only read and update their own profile.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See [`docs/architecture.md`](./docs/architecture.md) for the full module breakdown.
