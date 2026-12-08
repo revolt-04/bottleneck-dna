@@ -31,7 +31,7 @@ Small creative and marketing agencies routinely miss client deadlines not becaus
 
 **BOTTLENECK DNA** diagnoses hidden workflow bottlenecks using **clear, deterministic rules and visible mathematical formulas**—never AI guesswork and never employee scoring or blame.
 
-1. **Overview Dashboard (`/`)**: Live-computed impact metrics where every card exposes its exact formula and expandable calculation breakdown, backed by a fictional 14-person studio (*Northstar Creative Studio*, explicitly labeled **Demo data**) with zero sign-up required.
+1. **Overview Dashboard (`/`)**: Live-computed impact metrics where every card exposes its exact formula and expandable calculation breakdown, plus a 4-step Quick-Start guide and plain-English metric tooltips. Ships with **5 Mumbai creative agency demo workspaces** (*Bandra Brandworks*, *Colaba Creative Co.*, *Powai Pixel Studio*, *Lower Parel Labs*, *Worli Works Agency* — explicitly labeled **Demo data** via the **Try Demo Workspace** button on `/login`) as well as `/setup` onboarding for real agencies (manual form, CSV/JSON upload, or REST API sync).
 2. **Bottleneck Intelligence (`/intelligence`)**: Five-category deterministic detection engine with rule thresholds, severity classification, concrete task evidence, and deduplicated agency impact metrics.
 3. **Interactive Dependency Map (`/dependency-map`)**: React Flow (`@xyflow/react`) graph mapping Employees, Approval Gates, Tasks, and Projects with upstream/downstream highlighting, Phase 2 finding drill-downs, and multi-axis filters.
 4. **What-If Simulator (`/simulator`)**: Non-mutating scenario modeling to test delegating approvals, adding backup approvers, or reassigning upstream dependencies—comparing baseline vs. simulated metrics and surfacing newly introduced bottlenecks.
@@ -107,8 +107,9 @@ Implemented in [`lib/intelligence/simulation.ts`](./lib/intelligence/simulation.
 
 ```text
 app/
-  (auth)/           # Optional Login & Sign Up pages (/login, /signup)
-  (dashboard)/      # Public judge-ready workspace (/, /intelligence, /dependency-map, /simulator, /actions, /data, /methodology)
+  (auth)/           # Login & Sign Up pages (/login with Demo Login button, /signup)
+  (dashboard)/      # Workspace pages (/, /intelligence, /dependency-map, /simulator, /actions, /setup, /data, /methodology)
+  api/workspaces/   # Authenticated, rate-limited workspace persistence & JSON/CSV import API
   auth/             # Server actions & PKCE callback route
 components/
   actions/          # Action Center interactive workspace
@@ -120,10 +121,11 @@ components/
   layout/           # Responsive AppShell & live QuickSearch
 lib/
   auth/             # Server-side input validation, open-redirect protection & rate limiting
-  data/             # Fictional 14-person agency dataset (Demo data)
+  data/             # 5 Mumbai creative agency demo workspaces (Demo data)
   domain/           # Core TypeScript domain models
   engine/           # Overview KPI calculations
   graph/            # Pure 4-column dependency graph builder & highlight logic
+  import/           # Manual, CSV, and JSON workspace import parser & validator
   intelligence/     # 5-category detector, severity rules, deduplicated impact, simulator & actions
   supabase/         # Env config & SSR/browser clients
 supabase/migrations/# Versioned SQL migrations with RLS
@@ -154,7 +156,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The Demo data workspace loads immediately with zero sign-up required.
+Open [http://localhost:3000](http://localhost:3000). Click **Try Demo Workspace (No Sign-Up)** on `/login` to explore all 5 Mumbai demo scenarios immediately, or sign up to connect/upload your own agency data via `/setup`.
 
 ### Verification Commands
 
@@ -198,7 +200,7 @@ Copy `.env.example` to `.env.local` if you want to enable optional Supabase user
 
 ## Limitations
 
-- Currently ships with a static snapshot of the fictional **Demo data** agency (*Northstar Creative Studio*) rather than live webhooks from Jira/Asana/Linear.
+- Live two-way webhooks from Jira/Asana/Linear are not yet wired (agencies currently connect via CSV/JSON upload, manual entry, or `POST /api/workspaces`).
 - Dependency graph layout uses deterministic 4-column swimlanes rather than persisted manual node coordinates.
 - Multi-hop critical-path calendar scheduling (accounting for holidays/PTO calendars) is not yet modeled.
 
@@ -207,4 +209,4 @@ Copy `.env.example` to `.env.local` if you want to enable optional Supabase user
 ## Live Deployment URL
 
 - **GitHub Repository**: [https://github.com/revolt-04/bottleneck-dna](https://github.com/revolt-04/bottleneck-dna)
-- **Live Deployment URL**: *Pending Vercel deployment* (not yet deployed; see Deployment Instructions above).
+- **Live Deployment URL**: [https://bottleneck-dna.vercel.app](https://bottleneck-dna.vercel.app)
