@@ -13,10 +13,10 @@ import {
   CloseIcon,
   MenuIcon,
   NavIcon,
-  ShieldCheckIcon,
 } from "@/components/ui/icons";
 import { useWorkspace } from "@/components/workspace/workspace-provider";
 import { WorkspaceSwitcher } from "@/components/workspace/workspace-switcher";
+import { formatIndianDate } from "@/lib/format";
 import { PRIMARY_NAV_ITEMS } from "@/lib/navigation";
 
 interface AppShellProps {
@@ -109,8 +109,8 @@ export function AppShell({
   const bottleneckCount = intelligence.findings.length;
 
   const navContent = (
-    <div className="flex h-full flex-col justify-between gap-6">
-      <div className="space-y-6">
+    <div className="flex h-full min-h-0 flex-col gap-4">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-0.5">
         {/* Brand Header */}
         <Link
           href={buildWorkspaceHref("/")}
@@ -126,7 +126,7 @@ export function AppShell({
         </Link>
 
         {/* Primary Navigation */}
-        <nav aria-label="Primary navigation" className="space-y-1">
+        <nav aria-label="Primary navigation" className="space-y-0.5">
           <p className="px-3 pb-1 text-[11px] font-medium text-[#7A7368]">
             Main
           </p>
@@ -142,7 +142,7 @@ export function AppShell({
                 href={buildWorkspaceHref(item.href)}
                 onClick={() => setMobileMenuOpen(false)}
                 aria-current={isActive ? "page" : undefined}
-                className={`group flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-sm transition-all ${
+                className={`group flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-sm transition-all ${
                   isActive
                     ? "bg-white font-semibold text-[#171614] shadow-[0_1px_3px_rgba(23,22,20,0.06)]"
                     : "font-medium text-[#4C463E] hover:bg-white/60 hover:text-[#171614]"
@@ -175,15 +175,15 @@ export function AppShell({
         </nav>
 
         {/* Live Structural Pulse */}
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <p className="px-3 text-[11px] font-medium text-[#7A7368]">
             Agency Pulse
           </p>
-          <ul className="space-y-1 px-1">
+          <ul className="space-y-0.5 px-1">
             {pulseItems.map((pulse) => (
               <li
                 key={pulse.label}
-                className="flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs"
+                className="flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs"
               >
                 <span className="truncate text-[#5E584F]">{pulse.label}</span>
                 <span className="shrink-0 font-mono font-semibold text-[#171614] tabular-nums">
@@ -195,17 +195,9 @@ export function AppShell({
         </div>
       </div>
 
-      {/* Bottom Workspace Card & User Profile */}
-      <div className="space-y-3 border-t border-[#DFD8CA] pt-4">
-        <div className="flex items-start gap-2 rounded-xl bg-white/65 px-3 py-2.5 text-[11px] leading-relaxed text-[#5E584F]">
-          <ShieldCheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0E5E6F]" />
-          <p>
-            Viewing <strong className="text-[#171614]">{workspace.name}</strong>{" "}
-            ({workspace.dataLabel}).
-          </p>
-        </div>
-
-        <div className="flex items-center justify-between gap-2 rounded-xl px-2 py-1">
+      {/* Pinned Bottom User Profile (always fully visible) */}
+      <div className="shrink-0 border-t border-[#DFD8CA] pt-3">
+        <div className="flex items-center justify-between gap-2 rounded-xl px-1.5 py-1">
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#171614] font-editorial text-xs font-bold text-[#FAF8F4]">
               {getInitials(userDisplayName)}
@@ -332,14 +324,14 @@ export function AppShell({
               <span className="font-semibold text-[#171614]">
                 BOTTLENECK DNA
               </span>{" "}
-              · {workspace.name} ({workspace.tagline})
+              · {workspace.name}, {workspace.city} ({workspace.tagline})
             </p>
             <p>
               Computed deterministically from{" "}
               <span className="font-semibold text-[#171614]">
                 {workspace.dataLabel}
               </span>{" "}
-              — ref date {workspace.referenceDate}.
+              — ref {formatIndianDate(workspace.referenceDate)} (IST).
             </p>
           </div>
         </footer>

@@ -121,6 +121,7 @@ export interface WorkspaceDataset extends AgencyDataset {
   readonly id: string;
   readonly slug: string;
   readonly name: string;
+  readonly city: string;
   readonly tagline: string;
   readonly scenarioTag: string;
   readonly scenarioGuidance: string;

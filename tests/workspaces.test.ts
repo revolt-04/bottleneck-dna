@@ -45,8 +45,17 @@ describe("Five Demo Workspaces — Scenario & Integrity Verification", () => {
 
     for (const ws of workspaces) {
       assert.equal(getWorkspace(ws.slug).slug, ws.slug);
+      assert.equal(ws.city, "Mumbai");
     }
     assert.equal(getWorkspace("unknown-slug").slug, defaultWorkspace.slug);
+
+    // Ensure zero repeated employee names across all 5 workspaces
+    const allNames = workspaces.flatMap((ws) => ws.employees.map((e) => e.name));
+    assert.equal(
+      new Set(allNames).size,
+      allNames.length,
+      "Expected zero repeated employee names across all 5 workspaces"
+    );
   });
 
   it("validates referential integrity, acyclicity, and timestamp ordering across all 5 workspaces", () => {

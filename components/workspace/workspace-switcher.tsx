@@ -164,8 +164,11 @@ export function WorkspaceSwitcher() {
                       <p className="truncate text-xs font-semibold text-[#171614]">
                         {ws.name}
                       </p>
-                      <p className="truncate text-[11px] text-[#6A645C]">
-                        {ws.scenarioTag} · {ws.headcount} people
+                      <p className="truncate text-[10px] font-medium text-[#7A7368]">
+                        {ws.city} · {ws.headcount} people
+                      </p>
+                      <p className="truncate text-[11px] text-[#5E584F]">
+                        {ws.scenarioTag}
                       </p>
                     </div>
                   </div>

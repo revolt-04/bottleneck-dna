@@ -11,6 +11,11 @@ import {
 import { BrandDnaIcon, ShieldCheckIcon } from "@/components/ui/icons";
 import { useWorkspace } from "@/components/workspace/workspace-provider";
 import { defaultWorkspace } from "@/lib/data/workspaces";
+import {
+  ASSUMED_BLENDED_RATE_INR,
+  estimateExposureInr,
+  formatInr,
+} from "@/lib/format";
 
 export default function OverviewPage() {
   const { workspace, overview, intelligence, buildWorkspaceHref } =
@@ -59,8 +64,8 @@ export default function OverviewPage() {
             Workflow Overview
           </h1>
           <p className="mt-1.5 text-sm text-[#6A645C] sm:text-base">
-            {workspace.name} ({workspace.headcount} people) — bottlenecks,
-            blocked hours, and transparent formulas in one place.
+            {workspace.name}, {workspace.city} ({workspace.headcount} people) —
+            bottlenecks, blocked hours, and transparent formulas in one place.
           </p>
         </div>
 
@@ -170,6 +175,14 @@ export default function OverviewPage() {
                   <span className="text-[#6A645C]">Critical findings</span>
                   <span className="font-mono font-semibold text-[#171614] tabular-nums">
                     {intelligence.severityBreakdown.critical}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#6A645C]">Est. exposure (assumed ₹{ASSUMED_BLENDED_RATE_INR}/h)</span>
+                  <span className="font-mono font-semibold text-[#171614] tabular-nums">
+                    {formatInr(
+                      estimateExposureInr(intelligence.impact.totalBlockedHours)
+                    )}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">

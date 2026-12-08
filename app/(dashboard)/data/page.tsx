@@ -103,8 +103,9 @@ export default function DemoDataPage() {
                             <p className="font-semibold text-[#171614]">
                               {ws.name}
                             </p>
-                            <p className="font-mono text-[11px] text-[#7A7368]">
-                              {ws.slug}
+                            <p className="text-[11px] text-[#7A7368]">
+                              {ws.city} ·{" "}
+                              <span className="font-mono">{ws.slug}</span>
                             </p>
                           </div>
                         </div>

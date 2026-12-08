@@ -7,6 +7,11 @@ import {
   type BrandAuraVariant,
 } from "@/components/ui/brand-aura";
 import { ChevronDownIcon, ShieldCheckIcon } from "@/components/ui/icons";
+import {
+  ASSUMED_BLENDED_RATE_INR,
+  estimateExposureInr,
+  formatInr,
+} from "@/lib/format";
 import type {
   DetectionCategory,
   FindingSeverity,
@@ -355,6 +360,12 @@ export function IntelligenceExplorer({
           <p className="font-mono text-[11px] text-[#171614]">
             <strong>No double-counting formula:</strong>{" "}
             {report.impact.formulas.blockedHours}
+          </p>
+          <p className="mt-1 font-mono text-[11px] text-[#2E2B27]">
+            <strong>Estimated exposure (not actual loss):</strong>{" "}
+            {report.impact.totalBlockedHours}h × ₹{ASSUMED_BLENDED_RATE_INR}/hr
+            (assumed blended rate) ={" "}
+            {formatInr(estimateExposureInr(report.impact.totalBlockedHours))}
           </p>
           <p className="mt-1 text-[11px]">
             {report.impact.assumptions[0]} {report.impact.assumptions[1]}

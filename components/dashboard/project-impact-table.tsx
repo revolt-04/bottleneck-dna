@@ -1,4 +1,5 @@
 import type { ProjectImpactRow, ProjectStatus } from "@/lib/domain/types";
+import { formatIndianDate } from "@/lib/format";
 
 const PROJECT_STATUS_STYLES: Record<
   ProjectStatus,
@@ -86,7 +87,7 @@ export function ProjectImpactTable({ rows }: ProjectImpactTableProps) {
                           {row.projectName}
                         </p>
                         <p className="text-xs text-[#7A7368]">
-                          {row.client} · Due {row.dueDate}
+                          {row.client} · Due {formatIndianDate(row.dueDate)}
                         </p>
                       </div>
                     </div>

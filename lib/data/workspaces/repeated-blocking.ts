@@ -10,40 +10,35 @@ import { addHoursIso, buildDependencyRecords } from "./helpers.ts";
 
 const REFERENCE_DATE = "2026-12-08";
 
-// 13 people, 5 projects, 45 tasks
-// "Nova Skincare Launch" was blocked 5 times in 6 weeks (42 days), ALWAYS at
-// "Legal & Compliance Review", each block lasting 2-4 days (48h, 72h, 60h, 96h, 54h).
-// Other projects pass through the same reviewer (Rachel Kim) with normal 4-6h waits.
 const members: TeamMember[] = [
-  { id: "hs-rachel", name: "Rachel Kim", role: "Legal & Compliance Reviewer", department: "Leadership", weeklyCapacityHours: 40, approvalAuthority: "department_lead", backupMemberIds: [] },
-  { id: "hs-david", name: "David Mensah", role: "Operations Director", department: "Leadership", weeklyCapacityHours: 40, approvalAuthority: "founder", backupMemberIds: ["hs-sofia"] },
-  { id: "hs-sofia", name: "Sofia Reyes", role: "Senior Project Manager", department: "Project Management", weeklyCapacityHours: 40, approvalAuthority: "project_manager", backupMemberIds: ["hs-ethan"] },
-  { id: "hs-ethan", name: "Ethan Brooks", role: "Project Manager", department: "Project Management", weeklyCapacityHours: 40, approvalAuthority: "project_manager", backupMemberIds: ["hs-sofia"] },
-  { id: "hs-ananya", name: "Ananya Iyer", role: "Brand Designer", department: "Brand & Design", weeklyCapacityHours: 40, approvalAuthority: "none", backupMemberIds: ["hs-felix"] },
-  { id: "hs-felix", name: "Felix Weber", role: "Visual Designer", department: "Brand & Design", weeklyCapacityHours: 40, approvalAuthority: "none", backupMemberIds: ["hs-ananya"] },
-  { id: "hs-nora", name: "Nora Alverez", role: "Senior Copywriter", department: "Copy & Content", weeklyCapacityHours: 40, approvalAuthority: "none", backupMemberIds: ["hs-caleb"] },
-  { id: "hs-caleb", name: "Caleb Foster", role: "Claims & Copy Writer", department: "Copy & Content", weeklyCapacityHours: 40, approvalAuthority: "none", backupMemberIds: ["hs-nora"] },
-  { id: "hs-mei", name: "Mei-Ling Zhou", role: "Web Lead", department: "Web & Development", weeklyCapacityHours: 40, approvalAuthority: "none", backupMemberIds: ["hs-tariq"] },
-  { id: "hs-tariq", name: "Tariq Hassan", role: "Frontend Developer", department: "Web & Development", weeklyCapacityHours: 40, approvalAuthority: "none", backupMemberIds: ["hs-mei"] },
-  { id: "hs-julia", name: "Julia Novak", role: "QA Analyst", department: "Web & Development", weeklyCapacityHours: 40, approvalAuthority: "none", backupMemberIds: ["hs-tariq"] },
-  { id: "hs-andre", name: "Andre Baptiste", role: "Paid Media Lead", department: "Paid Media & Strategy", weeklyCapacityHours: 40, approvalAuthority: "none", backupMemberIds: ["hs-kate"] },
-  { id: "hs-kate", name: "Kate O'Sullivan", role: "Growth Strategist", department: "Paid Media & Strategy", weeklyCapacityHours: 40, approvalAuthority: "none", backupMemberIds: ["hs-andre"] },
+  { id: "hs-rachel", name: "Pallavi Chitale", role: "Legal & Compliance Reviewer", department: "Leadership", weeklyCapacityHours: 40, approvalAuthority: "department_lead", backupMemberIds: [] },
+  { id: "hs-david", name: "Sameer Merchant", role: "Operations Director", department: "Leadership", weeklyCapacityHours: 40, approvalAuthority: "founder", backupMemberIds: ["hs-sofia"] },
+  { id: "hs-sofia", name: "Riya Deshpande", role: "Senior Project Manager", department: "Project Management", weeklyCapacityHours: 40, approvalAuthority: "project_manager", backupMemberIds: ["hs-ethan"] },
+  { id: "hs-ethan", name: "Arjun Sengupta", role: "Project Manager", department: "Project Management", weeklyCapacityHours: 40, approvalAuthority: "project_manager", backupMemberIds: ["hs-sofia"] },
+  { id: "hs-ananya", name: "Pooja Kamat", role: "Brand Designer", department: "Brand & Design", weeklyCapacityHours: 40, approvalAuthority: "none", backupMemberIds: ["hs-felix"] },
+  { id: "hs-felix", name: "Kunal Oberoi", role: "Visual Designer", department: "Brand & Design", weeklyCapacityHours: 40, approvalAuthority: "none", backupMemberIds: ["hs-ananya"] },
+  { id: "hs-nora", name: "Sana Mirza", role: "Senior Copywriter", department: "Copy & Content", weeklyCapacityHours: 40, approvalAuthority: "none", backupMemberIds: ["hs-caleb"] },
+  { id: "hs-caleb", name: "Tejas Bhosale", role: "Claims & Copy Writer", department: "Copy & Content", weeklyCapacityHours: 40, approvalAuthority: "none", backupMemberIds: ["hs-nora"] },
+  { id: "hs-mei", name: "Deepak Shetty", role: "Web Lead", department: "Web & Development", weeklyCapacityHours: 40, approvalAuthority: "none", backupMemberIds: ["hs-tariq"] },
+  { id: "hs-tariq", name: "Mitali Banerjee", role: "Frontend Developer", department: "Web & Development", weeklyCapacityHours: 40, approvalAuthority: "none", backupMemberIds: ["hs-mei"] },
+  { id: "hs-julia", name: "Omkar Rane", role: "QA Analyst", department: "Web & Development", weeklyCapacityHours: 40, approvalAuthority: "none", backupMemberIds: ["hs-tariq"] },
+  { id: "hs-andre", name: "Fiona Rodrigues", role: "Paid Media Lead", department: "Paid Media & Strategy", weeklyCapacityHours: 40, approvalAuthority: "none", backupMemberIds: ["hs-kate"] },
+  { id: "hs-kate", name: "Manish Agarwal", role: "Growth Strategist", department: "Paid Media & Strategy", weeklyCapacityHours: 40, approvalAuthority: "none", backupMemberIds: ["hs-andre"] },
 ];
 
 const projects: Project[] = [
-  { id: "hs-nova", name: "Nova Skincare Launch", client: "Nova Derm Labs", status: "delayed", dueDate: "2026-12-16", projectManagerId: "hs-sofia", category: "Regulated Product Launch" },
-  { id: "hs-p2", name: "Bramble Outdoor Campaign", client: "Bramble Gear", status: "on_track", dueDate: "2026-12-20", projectManagerId: "hs-ethan", category: "Seasonal Campaign" },
-  { id: "hs-p3", name: "Atlas Freight Rebrand", client: "Atlas Logistics", status: "on_track", dueDate: "2026-12-22", projectManagerId: "hs-sofia", category: "B2B Brand" },
-  { id: "hs-p4", name: "Oakhaven Senior Care Web", client: "Oakhaven Group", status: "on_track", dueDate: "2026-12-26", projectManagerId: "hs-ethan", category: "Website" },
-  { id: "hs-p5", name: "Pulse Fitness Retention", client: "Pulse Studios", status: "on_track", dueDate: "2026-12-29", projectManagerId: "hs-sofia", category: "Lifecycle" },
+  { id: "hs-nova", name: "Nova Skincare Launch", client: "Nova Derm India", status: "delayed", dueDate: "2026-12-16", projectManagerId: "hs-sofia", category: "Regulated D2C Launch" },
+  { id: "hs-p2", name: "Cricket Season Ad Campaign", client: "PitchSide Beverages", status: "on_track", dueDate: "2026-12-20", projectManagerId: "hs-ethan", category: "Seasonal Campaign" },
+  { id: "hs-p3", name: "Thane Metro Homes Brand", client: "Konkan Infra Group", status: "on_track", dueDate: "2026-12-22", projectManagerId: "hs-sofia", category: "Real Estate Brand" },
+  { id: "hs-p4", name: "Konkan Coast Hospitality Web", client: "Alibaug Stays", status: "on_track", dueDate: "2026-12-26", projectManagerId: "hs-ethan", category: "Website" },
+  { id: "hs-p5", name: "Chai & Co Andheri Retention", client: "Chai & Co Cafes", status: "on_track", dueDate: "2026-12-29", projectManagerId: "hs-sofia", category: "Lifecycle" },
 ];
 
-// 5 Nova Skincare tasks that hit Legal & Compliance Review over the past 6 weeks (Oct 29 -> Dec 8, 2026)
 const novaLegalBlocks = [
   { taskId: "hs-t01", title: "Nova clinical claim substantiation copy", startedAt: "2026-10-30T09:00:00Z", durationHours: 48, status: "completed" as const },
-  { taskId: "hs-t02", title: "Nova ingredient panel & FDA disclaimer", startedAt: "2026-11-06T10:00:00Z", durationHours: 72, status: "completed" as const },
-  { taskId: "hs-t03", title: "Nova before/after ad compliance check", startedAt: "2026-11-15T09:00:00Z", durationHours: 60, status: "completed" as const },
-  { taskId: "hs-t04", title: "Nova influencer disclosure script", startedAt: "2026-11-24T08:00:00Z", durationHours: 96, status: "completed" as const },
+  { taskId: "hs-t02", title: "Nova ingredient panel & AYUSH disclaimer", startedAt: "2026-11-06T10:00:00Z", durationHours: 72, status: "completed" as const },
+  { taskId: "hs-t03", title: "Nova before/after ASCI ad compliance check", startedAt: "2026-11-15T09:00:00Z", durationHours: 60, status: "completed" as const },
+  { taskId: "hs-t04", title: "Nova creator disclosure script", startedAt: "2026-11-24T08:00:00Z", durationHours: 96, status: "completed" as const },
   { taskId: "hs-t05", title: "Nova launch landing page legal sign-off", startedAt: "2026-12-05T12:00:00Z", durationHours: 54, status: "waiting_approval" as const },
 ];
 
@@ -69,12 +64,10 @@ const tasks: Task[] = [
         ? `Repeated legal review hold (${b.durationHours}h)`
         : null,
   })),
-  // 2 downstream Nova tasks currently blocked by hs-t05
-  { id: "hs-t06", projectId: "hs-nova", title: "Nova Shopify landing page publish", status: "blocked", priority: "critical", dueDate: "2026-12-14", assigneeId: "hs-mei", dependsOnTaskIds: ["hs-t05"], requiresApproval: false, approverId: null, approvalTier: null, approvalStage: null, estimatedHours: 8, blockedHours: 30, approvalWaitHours: 0, blockedReason: "Waiting on Nova launch landing page legal sign-off" },
+  { id: "hs-t06", projectId: "hs-nova", title: "Nova D2C landing page publish", status: "blocked", priority: "critical", dueDate: "2026-12-14", assigneeId: "hs-mei", dependsOnTaskIds: ["hs-t05"], requiresApproval: false, approverId: null, approvalTier: null, approvalStage: null, estimatedHours: 8, blockedHours: 30, approvalWaitHours: 0, blockedReason: "Waiting on Nova launch landing page legal sign-off" },
   { id: "hs-t07", projectId: "hs-nova", title: "Nova paid launch ad trafficking", status: "blocked", priority: "high", dueDate: "2026-12-15", assigneeId: "hs-andre", dependsOnTaskIds: ["hs-t05"], requiresApproval: false, approverId: null, approvalTier: null, approvalStage: null, estimatedHours: 6, blockedHours: 24, approvalWaitHours: 0, blockedReason: "Waiting on Nova launch landing page legal sign-off" },
 ];
 
-// Add 38 normal tasks across the other 4 projects (hs-t08..hs-t45) -> total = 45 tasks
 const otherProjects = ["hs-p2", "hs-p3", "hs-p4", "hs-p5"];
 const allAssignees = ["hs-ananya", "hs-felix", "hs-nora", "hs-caleb", "hs-mei", "hs-tariq", "hs-julia", "hs-andre", "hs-kate"];
 const otherApprovers = ["hs-rachel", "hs-david", "hs-sofia", "hs-ethan"];
@@ -109,7 +102,6 @@ for (let i = 8; i <= 45; i++) {
 }
 
 const approvals: ApprovalRecord[] = [
-  // The 5 Nova legal approvals (2-4 days each)
   ...novaLegalBlocks.map((b, idx) => ({
     id: `hs-apr-nova-${idx + 1}`,
     taskId: b.taskId,
@@ -125,7 +117,6 @@ const approvals: ApprovalRecord[] = [
         : addHoursIso(b.startedAt, b.durationHours),
     waitHours: b.durationHours,
   })),
-  // 16 fast approvals across other projects (including Rachel reviewing non-Nova projects in 5h)
   ...Array.from({ length: 16 }, (_, idx) => {
     const taskId = `hs-t${String(8 + idx).padStart(2, "0")}`;
     const projectId = otherProjects[idx % otherProjects.length]!;
@@ -147,7 +138,6 @@ const approvals: ApprovalRecord[] = [
   }),
 ];
 
-// Exactly 5 timestamped block events on Nova Skincare Launch within 42 days (Oct 30 -> Dec 8, 2026)
 const events: BlockEventRecord[] = novaLegalBlocks.map((b, idx) => ({
   id: `hs-evt-nova-${idx + 1}`,
   taskId: b.taskId,
@@ -166,22 +156,23 @@ const events: BlockEventRecord[] = novaLegalBlocks.map((b, idx) => ({
 export const REPEATED_BLOCKING_WORKSPACE: WorkspaceDataset = {
   id: "ws-repeated-blocking",
   slug: "repeated-blocking",
-  name: "Harbor Street Agency",
+  name: "Powai Pixel Studio",
+  city: "Mumbai",
   tagline: "Health, Beauty & Regulated Consumer Marketing",
   scenarioTag: "Project that keeps stalling",
   scenarioGuidance:
-    "Nova Skincare Launch stalled 5 times in 6 weeks at Legal & Compliance Review (2–4 days each), while other projects pass the same reviewer normally. Test adding a backup legal reviewer in the Simulator.",
+    "Nova Skincare Launch stalled 5 times in 6 weeks at Legal & Compliance Review (2–4 days each), while other projects pass Pallavi Chitale normally. Test adding a backup legal reviewer in the Simulator.",
   accentColor: "#5B3CC4",
   headcount: members.length,
   referenceDate: REFERENCE_DATE,
   agencyId: "ws-repeated-blocking",
-  agencyName: "Harbor Street Agency",
-  agencyType: "Health, Beauty & Regulated Consumer Marketing",
+  agencyName: "Powai Pixel Studio",
+  agencyType: "Health, Beauty & Regulated Consumer Marketing · Mumbai",
   teamSize: members.length,
-  reportingWindowLabel: "Last 6 Weeks (Ref: Dec 8, 2026)",
+  reportingWindowLabel: "Last 6 Weeks · IST (Ref: 08 Dec 2026)",
   isDemo: true,
   dataLabel: "Demo data",
-  lastUpdatedIso: `${REFERENCE_DATE}T18:00:00Z`,
+  lastUpdatedIso: `${REFERENCE_DATE}T18:00:00+05:30`,
   members,
   employees: members,
   projects,
