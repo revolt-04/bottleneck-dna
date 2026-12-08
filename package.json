@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test tests/engine.test.ts tests/auth-validation.test.ts tests/intelligence.test.ts tests/graph.test.ts tests/actions.test.ts tests/workspaces.test.ts"
+    "test": "node --test tests/engine.test.ts tests/auth-validation.test.ts tests/intelligence.test.ts tests/graph.test.ts tests/actions.test.ts tests/workspaces.test.ts tests/import-parser.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

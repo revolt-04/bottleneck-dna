@@ -5,7 +5,8 @@ export type NavIconName =
   | "radar"
   | "network"
   | "sliders"
-  | "checklist";
+  | "checklist"
+  | "upload";
 
 export interface NavItem {
   readonly href: string;
@@ -44,6 +45,12 @@ export const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
     label: "Action Center",
     description: "Prioritized interventions & evidence tracking",
     icon: "checklist",
+  },
+  {
+    href: "/setup",
+    label: "Import / Connect Data",
+    description: "Manual entry, CSV/JSON upload, or API sync",
+    icon: "upload",
   },
   {
     href: "/data",

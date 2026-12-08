@@ -2,16 +2,41 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 
+const DEMO_COOKIE_NAME = "bottleneck_dna_demo";
+
+const PUBLIC_PATHS = new Set([
+  "/login",
+  "/signup",
+  "/auth/callback",
+  "/robots.txt",
+  "/sitemap.xml",
+]);
+
+function isPublicPath(pathname: string): boolean {
+  if (PUBLIC_PATHS.has(pathname)) return true;
+  return pathname.startsWith("/auth/") || pathname.startsWith("/api/");
+}
+
 /**
- * Refreshes Supabase session cookies when configured while keeping the
- * Demo data workspace publicly accessible with zero sign-up required.
- * Signed-in users visiting /login or /signup are redirected to /.
+ * Enforces access control:
+ * - Demo data is accessible ONLY after clicking "Try Demo Workspace" on /login
+ *   (which sets the `bottleneck_dna_demo=1` cookie).
+ * - Regular users authenticate via Supabase Auth, then set up or upload their data.
  */
 export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
+  const publicRoute = isPublicPath(pathname);
+  const isDemoSession = request.cookies.get(DEMO_COOKIE_NAME)?.value === "1";
   const config = getSupabaseConfig();
 
   if (!config) {
+    if (!publicRoute && !isDemoSession) {
+      const loginUrl = new URL("/login", request.url);
+      if (pathname !== "/") {
+        loginUrl.searchParams.set("next", `${pathname}${search}`);
+      }
+      return NextResponse.redirect(loginUrl);
+    }
     return NextResponse.next();
   }
 
@@ -43,11 +68,21 @@ export async function proxy(request: NextRequest) {
       data: { user },
     } = await supabase.auth.getUser();
 
+    if (!user && !isDemoSession && !publicRoute) {
+      const loginUrl = new URL("/login", request.url);
+      if (pathname !== "/") {
+        loginUrl.searchParams.set("next", `${pathname}${search}`);
+      }
+      return NextResponse.redirect(loginUrl);
+    }
+
     if (user && (pathname === "/login" || pathname === "/signup")) {
       return NextResponse.redirect(new URL("/", request.url));
     }
   } catch {
-    // Gracefully continue serving the Demo data workspace if auth service is unreachable.
+    if (!publicRoute && !isDemoSession) {
+      return NextResponse.redirect(new URL("/login", request.url));
+    }
     return NextResponse.next();
   }
 

@@ -249,5 +249,21 @@ export function NavIcon({
           <path d="m4 6 1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" />
         </svg>
       );
+    case "upload":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.8}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={className}
+          aria-hidden="true"
+        >
+          <path d="M12 16V4m0 0-4 4m4-4 4 4" />
+          <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+        </svg>
+      );
   }
 }

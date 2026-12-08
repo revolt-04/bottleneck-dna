@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { WorkspaceProvider } from "@/components/workspace/workspace-provider";
+import type { WorkspaceDataset } from "@/lib/domain/types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +13,8 @@ export default async function DashboardLayout({
 }) {
   let isAuthenticated = false;
   let userDisplayName = "Demo Guest";
-  let userEmail = "No sign-up required";
+  let userEmail = "Demo mode";
+  let initialCustomWorkspace: WorkspaceDataset | null = null;
 
   try {
     const supabase = await createSupabaseServerClient();
@@ -37,15 +39,28 @@ export default async function DashboardLayout({
           user.email?.split("@")[0] ||
           "Agency User";
         userEmail = user.email ?? "";
+
+        // Load latest saved user workspace if the user_workspaces table exists
+        const { data: savedWs } = await supabase
+          .from("user_workspaces")
+          .select("dataset")
+          .eq("user_id", user.id)
+          .order("updated_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (savedWs?.dataset && typeof savedWs.dataset === "object") {
+          initialCustomWorkspace = savedWs.dataset as WorkspaceDataset;
+        }
       }
     }
   } catch {
-    // Gracefully fall back to Demo guest mode when Supabase is unavailable
+    // Gracefully fall back if Supabase is unavailable
   }
 
   return (
     <Suspense fallback={<div className="min-h-screen bg-[#FAF8F4]" />}>
-      <WorkspaceProvider>
+      <WorkspaceProvider initialCustomWorkspace={initialCustomWorkspace}>
         <AppShell
           isAuthenticated={isAuthenticated}
           userDisplayName={userDisplayName}

@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { checkRateLimit } from "@/lib/auth/rate-limit";
 import {
@@ -8,6 +8,8 @@ import {
   validateSignupInput,
 } from "@/lib/auth/validation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+const DEMO_COOKIE_NAME = "bottleneck_dna_demo";
 
 export interface AuthActionState {
   readonly status: "idle" | "error" | "success";
@@ -21,6 +23,17 @@ async function getClientKey(action: string): Promise<string> {
   const realIp = headerStore.get("x-real-ip");
   const ip = forwarded?.split(",")[0]?.trim() || realIp?.trim() || "local";
   return `${action}:${ip}`;
+}
+
+export async function enterDemoModeAction(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.set(DEMO_COOKIE_NAME, "1", {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 7,
+  });
+  redirect("/?workspace=founder-funnel");
 }
 
 export async function loginAction(
@@ -38,7 +51,7 @@ export async function loginAction(
   const parsed = validateLoginInput({
     email: String(formData.get("email") ?? ""),
     password: String(formData.get("password") ?? ""),
-    redirectTo: String(formData.get("redirectTo") ?? "/"),
+    redirectTo: String(formData.get("redirectTo") ?? "/setup"),
   });
 
   if (!parsed.ok) {
@@ -72,7 +85,14 @@ export async function loginAction(
     };
   }
 
-  redirect(parsed.data.redirectTo);
+  // Clear demo cookie when signing into a real account
+  const cookieStore = await cookies();
+  cookieStore.delete(DEMO_COOKIE_NAME);
+
+  // Send newly signed-in users to /setup unless a specific deep link was requested
+  const destination =
+    parsed.data.redirectTo === "/" ? "/setup" : parsed.data.redirectTo;
+  redirect(destination);
 }
 
 export async function signupAction(
@@ -107,7 +127,8 @@ export async function signupAction(
   if (!supabase) {
     return {
       status: "error",
-      message: "Sign-in is temporarily unavailable. Please try again shortly.",
+      message:
+        "Account registration is temporarily unavailable. Please try again shortly.",
     };
   }
 
@@ -121,7 +142,7 @@ export async function signupAction(
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      emailRedirectTo: `${origin}/auth/callback`,
+      emailRedirectTo: `${origin}/auth/callback?next=/setup`,
       data: {
         full_name: parsed.data.fullName,
         agency_name: parsed.data.agencyName,
@@ -140,7 +161,9 @@ export async function signupAction(
   }
 
   if (data.session) {
-    redirect("/");
+    const cookieStore = await cookies();
+    cookieStore.delete(DEMO_COOKIE_NAME);
+    redirect("/setup");
   }
 
   return {
@@ -155,5 +178,7 @@ export async function logoutAction(): Promise<void> {
   if (supabase) {
     await supabase.auth.signOut();
   }
+  const cookieStore = await cookies();
+  cookieStore.delete(DEMO_COOKIE_NAME);
   redirect("/login");
 }

@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { loginAction, type AuthActionState } from "@/app/auth/actions";
+import {
+  enterDemoModeAction,
+  loginAction,
+  type AuthActionState,
+} from "@/app/auth/actions";
 
 const INITIAL_STATE: AuthActionState = {
   status: "idle",
@@ -139,7 +143,27 @@ export function LoginForm({
         </button>
       </form>
 
-      <p className="mt-6 border-t border-[#EFEAE0] pt-5 text-center text-xs text-[#6A645C]">
+      {/* Direct Demo Access (No Sign-Up Required) */}
+      <div className="mt-5 space-y-3 border-t border-[#EFEAE0] pt-5">
+        <form action={enterDemoModeAction}>
+          <button
+            type="submit"
+            className="flex w-full items-center justify-center gap-2 rounded-full border border-[#DDD6C8] bg-[#FAF8F4] px-5 py-2.5 text-sm font-semibold text-[#171614] transition-colors hover:border-[#171614] hover:bg-[#F0EBE1]"
+          >
+            <span
+              className="h-2 w-2 rounded-full bg-[#DF8B17]"
+              aria-hidden="true"
+            />
+            Try Demo Workspace (No Sign-Up)
+          </button>
+        </form>
+        <p className="text-center text-[11px] text-[#7A7368]">
+          Explore 5 Mumbai demo agency scenarios instantly without creating an
+          account.
+        </p>
+      </div>
+
+      <p className="mt-5 border-t border-[#EFEAE0] pt-4 text-center text-xs text-[#6A645C]">
         New to BOTTLENECK DNA?{" "}
         <Link
           href="/signup"
