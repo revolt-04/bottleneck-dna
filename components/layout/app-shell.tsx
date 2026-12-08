@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { logoutAction } from "@/app/auth/actions";
 import {
   QuickSearch,
@@ -13,11 +19,36 @@ import {
   CloseIcon,
   MenuIcon,
   NavIcon,
+  SidebarToggleIcon,
 } from "@/components/ui/icons";
 import { useWorkspace } from "@/components/workspace/workspace-provider";
 import { WorkspaceSwitcher } from "@/components/workspace/workspace-switcher";
 import { formatIndianDate } from "@/lib/format";
 import { PRIMARY_NAV_ITEMS } from "@/lib/navigation";
+
+const SIDEBAR_STORAGE_KEY = "bottleneck_dna_sidebar_collapsed_v1";
+const SIDEBAR_STORAGE_EVENT = "bottleneck-dna-sidebar-toggled";
+
+function subscribeSidebarState(callback: () => void): () => void {
+  window.addEventListener("storage", callback);
+  window.addEventListener(SIDEBAR_STORAGE_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(SIDEBAR_STORAGE_EVENT, callback);
+  };
+}
+
+function getClientSidebarCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function getServerSidebarCollapsed(): boolean {
+  return false;
+}
 
 interface AppShellProps {
   isAuthenticated: boolean;
@@ -43,6 +74,24 @@ export function AppShell({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { workspace, overview, intelligence, buildWorkspaceHref } =
     useWorkspace();
+
+  const sidebarCollapsed = useSyncExternalStore(
+    subscribeSidebarState,
+    getClientSidebarCollapsed,
+    getServerSidebarCollapsed
+  );
+
+  const toggleDesktopSidebar = () => {
+    try {
+      window.localStorage.setItem(
+        SIDEBAR_STORAGE_KEY,
+        sidebarCollapsed ? "0" : "1"
+      );
+      window.dispatchEvent(new Event(SIDEBAR_STORAGE_EVENT));
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -108,28 +157,50 @@ export function AppShell({
 
   const bottleneckCount = intelligence.findings.length;
 
-  const navContent = (
+  const renderSidebarBody = (isCompact: boolean) => (
     <div className="flex h-full min-h-0 flex-col gap-4">
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-0.5">
-        {/* Brand Header */}
-        <Link
-          href={buildWorkspaceHref("/")}
-          onClick={() => setMobileMenuOpen(false)}
-          className="flex items-center gap-2.5 px-2 py-1"
+        {/* Brand Header + Collapse Toggle Button */}
+        <div
+          className={`flex items-center ${
+            isCompact ? "flex-col gap-2.5" : "justify-between gap-2 px-1"
+          }`}
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#171614] text-[#FAF8F4]">
-            <BrandDnaIcon className="h-4 w-4" />
-          </div>
-          <span className="truncate text-base font-bold tracking-tight text-[#171614]">
-            BottleneckDNA
-          </span>
-        </Link>
+          <Link
+            href={buildWorkspaceHref("/")}
+            onClick={() => setMobileMenuOpen(false)}
+            title="BottleneckDNA"
+            className="flex min-w-0 items-center gap-2.5"
+          >
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#171614] text-[#FAF8F4] shadow-xs">
+              <BrandDnaIcon className="h-4 w-4" />
+            </div>
+            {!isCompact ? (
+              <span className="truncate text-[15px] font-bold tracking-tight text-[#171614]">
+                BottleneckDNA
+              </span>
+            ) : null}
+          </Link>
+
+          <button
+            type="button"
+            onClick={toggleDesktopSidebar}
+            aria-label={isCompact ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!isCompact}
+            title={isCompact ? "Expand sidebar" : "Collapse sidebar"}
+            className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-transparent text-[#5E584F] transition-colors hover:border-[#D8D0C0] hover:bg-white/80 hover:text-[#171614] lg:inline-flex"
+          >
+            <SidebarToggleIcon collapsed={isCompact} className="h-4 w-4" />
+          </button>
+        </div>
 
         {/* Primary Navigation */}
-        <nav aria-label="Primary navigation" className="space-y-0.5">
-          <p className="px-3 pb-1 text-[11px] font-medium text-[#7A7368]">
-            Main
-          </p>
+        <nav aria-label="Primary navigation" className="space-y-1">
+          {!isCompact ? (
+            <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8A8276]">
+              Main
+            </p>
+          ) : null}
           {PRIMARY_NAV_ITEMS.map((item) => {
             const isActive =
               item.href === "/"
@@ -142,10 +213,15 @@ export function AppShell({
                 href={buildWorkspaceHref(item.href)}
                 onClick={() => setMobileMenuOpen(false)}
                 aria-current={isActive ? "page" : undefined}
-                className={`group flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-sm transition-all ${
+                title={isCompact ? item.label : undefined}
+                className={`group relative flex items-center rounded-xl text-[13px] transition-all ${
+                  isCompact
+                    ? "justify-center p-2.5"
+                    : "justify-between gap-2.5 px-3 py-2"
+                } ${
                   isActive
-                    ? "bg-white font-semibold text-[#171614] shadow-[0_1px_3px_rgba(23,22,20,0.06)]"
-                    : "font-medium text-[#4C463E] hover:bg-white/60 hover:text-[#171614]"
+                    ? "bg-white font-semibold text-[#171614] shadow-[0_1px_3px_rgba(23,22,20,0.08)]"
+                    : "font-medium text-[#4C463E] hover:bg-white/65 hover:text-[#171614]"
                 }`}
               >
                 <span className="flex min-w-0 items-center gap-2.5">
@@ -155,11 +231,14 @@ export function AppShell({
                       isActive ? "text-[#171614]" : "text-[#7A7368]"
                     }`}
                   />
-                  <span className="truncate">{item.label}</span>
+                  {!isCompact ? (
+                    <span className="truncate">{item.label}</span>
+                  ) : null}
                 </span>
-                {item.href === "/" ? (
+
+                {item.href === "/" && !isCompact ? (
                   <span
-                    className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[11px] font-semibold ${
+                    className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[10px] font-semibold ${
                       bottleneckCount > 0
                         ? "bg-[#171614] text-white"
                         : "bg-[#EDF7F3] text-[#115E4D]"
@@ -169,65 +248,87 @@ export function AppShell({
                     {bottleneckCount}
                   </span>
                 ) : null}
+
+                {item.href === "/" && isCompact && bottleneckCount > 0 ? (
+                  <span
+                    className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#DF4B26] ring-2 ring-[#EDE7DC]"
+                    aria-hidden="true"
+                  />
+                ) : null}
               </Link>
             );
           })}
         </nav>
 
-        {/* Live Structural Pulse */}
-        <div className="space-y-1.5">
-          <p className="px-3 text-[11px] font-medium text-[#7A7368]">
-            Agency Pulse
-          </p>
-          <ul className="space-y-0.5 px-1">
-            {pulseItems.map((pulse) => (
-              <li
-                key={pulse.label}
-                className="flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs"
-              >
-                <span className="truncate text-[#5E584F]">{pulse.label}</span>
-                <span className="shrink-0 font-mono font-semibold text-[#171614] tabular-nums">
-                  {pulse.value}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        {/* Live Structural Pulse (hidden in compact rail mode) */}
+        {!isCompact ? (
+          <div className="space-y-1.5 border-t border-[#E1DACB] pt-4">
+            <p className="px-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8A8276]">
+              Agency Pulse
+            </p>
+            <ul className="space-y-0.5 px-1">
+              {pulseItems.map((pulse) => (
+                <li
+                  key={pulse.label}
+                  className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs"
+                >
+                  <span className="truncate text-[#5E584F]">{pulse.label}</span>
+                  <span className="shrink-0 font-mono font-semibold text-[#171614] tabular-nums">
+                    {pulse.value}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </div>
 
-      {/* Pinned Bottom User Profile (always fully visible) */}
+      {/* Pinned Bottom User Profile (never clipped, single-line Sign out) */}
       <div className="shrink-0 border-t border-[#DFD8CA] pt-3">
-        <div className="flex items-center justify-between gap-2 rounded-xl px-1.5 py-1">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#171614] font-editorial text-xs font-bold text-[#FAF8F4]">
+        {isCompact ? (
+          <div className="flex flex-col items-center gap-2">
+            <div
+              title={`${userDisplayName}${userEmail ? ` (${userEmail})` : ""}`}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#171614] font-editorial text-xs font-bold text-[#FAF8F4]"
+            >
               {getInitials(userDisplayName)}
             </div>
-            <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-[#171614]">
-                {userDisplayName}
-              </p>
-              <p className="truncate text-[11px] text-[#6A645C]">{userEmail}</p>
-            </div>
           </div>
+        ) : (
+          <div className="flex items-center justify-between gap-2 rounded-xl px-1 py-1">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#171614] font-editorial text-xs font-bold text-[#FAF8F4]">
+                {getInitials(userDisplayName)}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-[#171614]">
+                  {userDisplayName}
+                </p>
+                <p className="truncate text-[11px] text-[#6A645C]">
+                  {userEmail}
+                </p>
+              </div>
+            </div>
 
-          {isAuthenticated ? (
-            <form action={logoutAction}>
-              <button
-                type="submit"
-                className="shrink-0 rounded-lg border border-[#D8D0C0] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#171614] transition-colors hover:bg-[#171614] hover:text-[#FAF8F4]"
+            {isAuthenticated ? (
+              <form action={logoutAction} className="shrink-0">
+                <button
+                  type="submit"
+                  className="whitespace-nowrap rounded-lg border border-[#D8D0C0] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#171614] shadow-[0_1px_2px_rgba(23,22,20,0.04)] transition-colors hover:bg-[#171614] hover:text-[#FAF8F4]"
+                >
+                  Sign out
+                </button>
+              </form>
+            ) : (
+              <Link
+                href="/login"
+                className="shrink-0 whitespace-nowrap rounded-lg border border-[#D8D0C0] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#171614] shadow-[0_1px_2px_rgba(23,22,20,0.04)] transition-colors hover:bg-[#171614] hover:text-[#FAF8F4]"
               >
-                Sign out
-              </button>
-            </form>
-          ) : (
-            <Link
-              href="/login"
-              className="shrink-0 rounded-lg border border-[#D8D0C0] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#171614] transition-colors hover:bg-[#171614] hover:text-[#FAF8F4]"
-            >
-              Sign in
-            </Link>
-          )}
-        </div>
+                Sign in
+              </Link>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -236,14 +337,18 @@ export function AppShell({
     <div className="min-h-screen bg-[#FAF8F4] text-[#171614]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-[#171614] focus:px-4 py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-[#171614] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
       >
         Skip to main content
       </a>
 
-      {/* Desktop Warm-Sand Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-[#E2DACB] bg-[#EDE7DC] px-4 py-6 lg:block">
-        {navContent}
+      {/* Desktop Warm-Sand Collapsible Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-30 hidden border-r border-[#E2DACB] bg-[#EDE7DC] py-5 transition-[width,padding] duration-200 lg:block ${
+          sidebarCollapsed ? "w-[72px] px-2.5" : "w-64 px-3.5"
+        }`}
+      >
+        {renderSidebarBody(sidebarCollapsed)}
       </aside>
 
       {/* Mobile Drawer */}
@@ -271,14 +376,18 @@ export function AppShell({
                 <CloseIcon className="h-5 w-5" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto">{navContent}</div>
+            <div className="min-h-0 flex-1">{renderSidebarBody(false)}</div>
           </div>
         </div>
       ) : null}
 
-      {/* Main Content Area */}
-      <div className="flex min-h-screen flex-col lg:pl-64">
-        <header className="sticky top-0 z-20 border-b border-[#EAE4D8] bg-[#FAF8F4]/90 backdrop-blur-md">
+      {/* Main Content Column */}
+      <div
+        className={`flex min-h-screen flex-col transition-[padding] duration-200 ${
+          sidebarCollapsed ? "lg:pl-[72px]" : "lg:pl-64"
+        }`}
+      >
+        <header className="sticky top-0 z-20 border-b border-[#EAE4D8] bg-[#FAF8F4]/92 backdrop-blur-md">
           <div className="mx-auto flex max-w-6xl flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-6 lg:px-8">
             <div className="flex min-w-0 flex-1 items-center gap-2.5">
               <button
@@ -287,7 +396,7 @@ export function AppShell({
                 aria-label="Open navigation menu"
                 aria-expanded={mobileMenuOpen}
                 aria-controls="mobile-nav-drawer"
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E5DFD3] bg-white text-[#171614] hover:bg-[#F4F0E8] lg:hidden"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E5DFD3] bg-white text-[#171614] hover:bg-[#F4F0E8] lg:hidden"
               >
                 <MenuIcon className="h-5 w-5" />
               </button>
@@ -313,7 +422,7 @@ export function AppShell({
 
         <main
           id="main-content"
-          className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 lg:px-8 lg:py-9"
+          className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
         >
           {children}
         </main>
