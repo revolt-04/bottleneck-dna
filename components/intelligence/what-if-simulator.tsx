@@ -183,6 +183,30 @@ export function WhatIfSimulator({ dataset }: { dataset: AgencyDataset }) {
     setReassignEnabled(false);
   };
 
+  const applyPreset = (
+    preset: "delegate" | "backup" | "reassign" | "all"
+  ) => {
+    if (preset === "delegate") {
+      setDelegateEnabled(true);
+      setDelegateTier("routine");
+      setBackupEnabled(false);
+      setReassignEnabled(false);
+    } else if (preset === "backup") {
+      setDelegateEnabled(false);
+      setBackupEnabled(true);
+      setReassignEnabled(false);
+    } else if (preset === "reassign") {
+      setDelegateEnabled(false);
+      setBackupEnabled(false);
+      setReassignEnabled(true);
+    } else {
+      setDelegateEnabled(true);
+      setDelegateTier("routine");
+      setBackupEnabled(true);
+      setReassignEnabled(true);
+    }
+  };
+
   const blockedTasksDelta = formatDelta(comparison.deltas.blockedTasks);
   const blockedHoursDelta = formatDelta(comparison.deltas.blockedHours, "h");
   const projectsDelta = formatDelta(comparison.deltas.affectedProjects);
@@ -213,6 +237,63 @@ export function WhatIfSimulator({ dataset }: { dataset: AgencyDataset }) {
             Reset to baseline
           </button>
         </div>
+
+        {/* 1-Click Quick Scenario Presets */}
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-[#EFEAE0] bg-[#FAF8F4] px-3.5 py-2.5">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6A645C]">
+            Quick try:
+          </span>
+          <button
+            type="button"
+            onClick={() => applyPreset("delegate")}
+            className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+              delegateEnabled && !backupEnabled && !reassignEnabled
+                ? "border-[#171614] bg-[#171614] text-[#FAF8F4]"
+                : "border-[#DDD6C8] bg-white text-[#171614] hover:border-[#171614]"
+            }`}
+          >
+            Delegate routine approvals
+          </button>
+          <button
+            type="button"
+            onClick={() => applyPreset("backup")}
+            className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+              !delegateEnabled && backupEnabled && !reassignEnabled
+                ? "border-[#171614] bg-[#171614] text-[#FAF8F4]"
+                : "border-[#DDD6C8] bg-white text-[#171614] hover:border-[#171614]"
+            }`}
+          >
+            Add backup approver
+          </button>
+          <button
+            type="button"
+            onClick={() => applyPreset("reassign")}
+            className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+              !delegateEnabled && !backupEnabled && reassignEnabled
+                ? "border-[#171614] bg-[#171614] text-[#FAF8F4]"
+                : "border-[#DDD6C8] bg-white text-[#171614] hover:border-[#171614]"
+            }`}
+          >
+            Rebalance tasks
+          </button>
+          <button
+            type="button"
+            onClick={() => applyPreset("all")}
+            className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+              delegateEnabled && backupEnabled && reassignEnabled
+                ? "border-[#0E5E6F] bg-[#0E5E6F] text-white"
+                : "border-[#B9D8DF] bg-[#EFF7F9] text-[#0E5E6F] hover:bg-[#0E5E6F] hover:text-white"
+            }`}
+          >
+            Apply all 3 fixes
+          </button>
+        </div>
+
+        {interventions.length === 0 ? (
+          <p className="mb-4 rounded-xl border border-dashed border-[#D8D0C0] bg-[#FAF8F4]/70 px-3.5 py-2 text-xs text-[#5E584F]">
+            Pick any <strong className="font-semibold text-[#171614]">Quick try</strong> button above or check a box below to preview how many blocked hours disappear.
+          </p>
+        ) : null}
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {/* Card 1: Delegate Approvals */}

@@ -187,6 +187,24 @@ function DependencyMapInner({ dataset, report }: DependencyMapWorkspaceProps) {
   return (
     <div className="space-y-5">
       {/* Filter & Phase 2 Finding Controls */}
+      {/* Plain-English Quick Tip Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#DFD8CA] bg-[#F7F3EB] px-4 py-2.5 text-xs text-[#4C463E]">
+        <p>
+          <strong className="font-semibold text-[#171614]">
+            How to read this map:{" "}
+          </strong>
+          Click any person, approval, task, or project card to trace what is
+          blocking it and what is waiting on it.{" "}
+          <span className="font-semibold text-[#A52E18]">
+            Red animated arrows
+          </span>{" "}
+          mark active blocks.
+        </p>
+        <span className="font-mono text-[10px] text-[#7A7368]">
+          Scroll to zoom · Drag to pan
+        </span>
+      </div>
+
       <section className="space-y-3 rounded-[22px] border border-[#E6E0D5] bg-white p-4 shadow-[0_1px_3px_rgba(23,22,20,0.03)]">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {/* Project Filter */}

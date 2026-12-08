@@ -114,20 +114,24 @@ export function AppShell({
       {
         label: "Unique blocked tasks",
         value: `${intelligence.impact.totalBlockedTasks}/${overview.summary.activeTasks}`,
+        hint: "Active tasks currently paused waiting for an approval or upstream handoff.",
       },
       {
         label: intelligence.impact.hasOverlappingIntervals
           ? "Merged blocked hrs"
           : "Unique blocked hrs",
         value: `${intelligence.impact.totalBlockedHours}h`,
+        hint: "Total blocked waiting hours with overlapping waits merged so no time is double-counted.",
       },
       {
         label: "Affected projects",
         value: `${intelligence.impact.affectedProjects}/${intelligence.impact.totalProjects}`,
+        hint: "Projects that have at least one stalled task or bottleneck.",
       },
       {
         label: "Capacity exposure",
         value: `${intelligence.impact.capacityExposurePct}%`,
+        hint: "Share of team weekly hours currently tied up waiting on blockers.",
       },
     ],
     [intelligence, overview]
@@ -213,6 +217,10 @@ export function AppShell({
               item.href === "/"
                 ? pathname === "/"
                 : pathname.startsWith(item.href);
+            const displayLabel =
+              isAuthenticated && item.href === "/data"
+                ? "Agency Data"
+                : item.label;
 
             return (
               <Link
@@ -220,7 +228,11 @@ export function AppShell({
                 href={buildWorkspaceHref(item.href)}
                 onClick={() => setMobileMenuOpen(false)}
                 aria-current={isActive ? "page" : undefined}
-                title={isCompact ? item.label : undefined}
+                title={
+                  isCompact
+                    ? `${displayLabel} — ${item.description}`
+                    : item.description
+                }
                 className={`group relative flex items-center rounded-xl text-[13px] transition-all ${
                   isCompact
                     ? "justify-center p-2.5"
@@ -239,7 +251,7 @@ export function AppShell({
                     }`}
                   />
                   {!isCompact ? (
-                    <span className="truncate">{item.label}</span>
+                    <span className="truncate">{displayLabel}</span>
                   ) : null}
                 </span>
 
@@ -277,7 +289,8 @@ export function AppShell({
               {pulseItems.map((pulse) => (
                 <li
                   key={pulse.label}
-                  className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs"
+                  title={pulse.hint}
+                  className="flex cursor-help items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs transition-colors hover:bg-white/55"
                 >
                   <span className="truncate text-[#5E584F]">{pulse.label}</span>
                   <span className="shrink-0 font-mono font-semibold text-[#171614] tabular-nums">
