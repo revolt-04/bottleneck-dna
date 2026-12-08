@@ -1,29 +1,33 @@
 # BOTTLENECK DNA
 
-**Deterministic structural workflow diagnostics for small creative and marketing agencies (5–50 people).**
+**Deterministic structural workflow diagnostics for 5–50 person industry teams and campus innovation ecosystems.**
+
+- **Live Deployment**: [https://bottleneck-dna.vercel.app](https://bottleneck-dna.vercel.app)
+- **GitHub Repository**: [https://github.com/revolt-04/bottleneck-dna](https://github.com/revolt-04/bottleneck-dna)
 
 ---
 
-## Hackathon Vertical
+## Hackathon Track & Problem Alignment
 
-**B2B SaaS / Operations Intelligence & Workflow Productivity**
+**Campus & Industries | Build Smarter Ecosystems — Operations Intelligence & Workflow Productivity**
 
 ---
 
 ## Problem Statement
 
-Small creative and marketing agencies routinely miss client deadlines not because teams work slowly, but because of **hidden structural dependencies**:
+Across both **industry teams** (5–50 person product, creative, and marketing studios) and **campus ecosystems** (university innovation cells, student technical festivals, research and incubation labs), multi-project deadlines slip not because individuals work slowly, but because of **hidden structural dependencies**:
 
-- Too many routine approvals route through the founder's calendar.
-- A single specialist role becomes an upstream dependency hub across multiple concurrent client launches.
-- The same approval stage or handoff queue repeatedly stalls projects.
-- Managers lack a transparent way to see *which* single structural bottleneck is delaying multiple projects—or what happens if they delegate or reassign it.
+- Routine approvals funnel through a single decision-maker's calendar (a studio Founder or a campus Faculty Coordinator / Dean).
+- A single unbacked specialist role becomes an upstream dependency hub across multiple concurrent deliverables.
+- The same approval stage or handoff queue repeatedly stalls independent projects.
+- Coordinators lack an explainable way to see *which* structural bottleneck is delaying downstream work—or what happens if they delegate routine reviews, assign a backup, or rebalance upstream tasks.
 
 ---
 
 ## Target Audience
 
-- Founders, Operations Leads, and Project Managers at **5–50 person creative, branding, web, and performance marketing agencies**.
+- **Industry**: Founders, Operations Leads, and Project Managers at 5–50 person creative, product, engineering, and marketing teams.
+- **Campus**: Faculty Coordinators, Student Innovation Cells, Incubation Labs, and Technical Festival Organizing Committees coordinating multi-track student-industry deliverables.
 
 ---
 
@@ -36,7 +40,8 @@ Small creative and marketing agencies routinely miss client deadlines not becaus
 3. **Interactive Dependency Map (`/dependency-map`)**: React Flow (`@xyflow/react`) graph mapping Employees, Approval Gates, Tasks, and Projects with upstream/downstream highlighting, Phase 2 finding drill-downs, and multi-axis filters.
 4. **What-If Simulator (`/simulator`)**: Non-mutating scenario modeling to test delegating approvals, adding backup approvers, or reassigning upstream dependencies—comparing baseline vs. simulated metrics and surfacing newly introduced bottlenecks.
 5. **Action Center (`/actions`)**: Prioritized operational interventions generated directly from detected findings, with evidence panels, assumptions, deep links, and local planning status tracking (`Open`, `Planned`, `Completed`, `Dismissed`).
-6. **Raw Data Inspector (`/data`) & Rules Reference (`/methodology`)**: Full transparency so any manager or judge can audit every figure by hand against the underlying task records.
+6. **Custom Data Onboarding & Sandbox (`/setup`)**: Enter tasks manually, load 1-click **Campus Ecosystem** or **Industry Studio** templates, upload CSV/JSON exports (Asana, Jira, ClickUp, Linear, Excel), or push JSON via `POST /api/workspaces`—with automatic cycle-breaking DAG validation and numeric bounds checking. Works in a browser sandbox with zero sign-up or persists to Supabase (`public.user_workspaces`) with Row Level Security when signed in.
+7. **Raw Data Inspector (`/data`) & Rules Reference (`/methodology`)**: Full transparency so any coordinator or reviewer can audit every figure by hand against the underlying task records.
 
 ---
 
@@ -76,8 +81,9 @@ Implemented deterministically in `classifySeverity` ([`lib/intelligence/rules.ts
 Implemented in [`lib/intelligence/impact.ts`](./lib/intelligence/impact.ts):
 
 - **Blocked Tasks**: `Count(unique tasks where status ∈ {blocked, waiting_approval})`
-- **Blocked Hours (No Double-Counting)**: `Σ(effectiveBlockedHours(task) across unique stalled task IDs)` — each task is counted **at most once** across the agency total even when it appears in multiple findings.
+- **Merged Non-Overlapping Blocked Hours**: When stalled tasks carry timestamped block intervals (`events`), overlapping intervals are merged on a timeline so concurrent waits are counted once rather than summed naively; tasks without event intervals fall back to unique stalled task durations (`effectiveBlockedHours`).
 - **Capacity Exposure**: `(Total Deduplicated Blocked Hours ÷ Σ Team Weekly Capacity Hours) × 100`
+- **Estimated Financial Exposure**: `Total Deduplicated Blocked Hours × ₹2,000/h` (explicitly labeled blended assumption in INR).
 
 ---
 
@@ -191,18 +197,20 @@ Copy `.env.example` to `.env.local` if you want to enable optional Supabase user
 
 ## Assumptions
 
-- Each stalled task's blocked duration is aggregated once by unique task ID to prevent double-counting.
-- Capacity exposure compares accumulated blocked hours against one standard weekly agency capacity baseline (`Σ weeklyCapacityHours`).
+- Stalled task durations are deduplicated by unique task ID (and merged across overlapping block intervals when event timestamps exist) to prevent double-counting.
+- Capacity exposure compares accumulated blocked hours against one standard weekly team capacity baseline (`Σ weeklyCapacityHours`, defaulting to `40h` per imported member).
+- Financial exposure uses an explicit ₹2,000/h blended rate assumption displayed alongside every INR figure.
 - In What-If simulations, delegated approval turnarounds use the target reviewer's empirical dataset average (or a `6h` baseline when no prior history exists), and backup/reassignment reductions use explicit assumptions displayed in the UI.
-- Action Center status updates (`Planned`, `Completed`, `Dismissed`) are stored locally in browser `localStorage` for planning and do not alter live agency operations.
+- Action Center status updates (`Planned`, `Completed`, `Dismissed`) and Demo Mode custom sandbox imports are stored locally in browser `localStorage` and do not alter external project-management tools.
 
 ---
 
 ## Limitations
 
-- Live two-way webhooks from Jira/Asana/Linear are not yet wired (agencies currently connect via CSV/JSON upload, manual entry, or `POST /api/workspaces`).
+- Live two-way OAuth webhooks from Jira, Asana, or Linear are not wired; teams currently import snapshots via CSV/JSON upload, manual table entry, or authenticated `POST /api/workspaces`.
+- Imported custom datasets cap at 500 tasks per workspace and `10,000h` per task, and automatically break circular task dependencies (`A → B → A`) with a visible warning so the dependency graph remains acyclic.
 - Dependency graph layout uses deterministic 4-column swimlanes rather than persisted manual node coordinates.
-- Multi-hop critical-path calendar scheduling (accounting for holidays/PTO calendars) is not yet modeled.
+- Multi-hop calendar scheduling (accounting for public holidays or individual PTO calendars) is not modeled.
 
 ---
 
