@@ -70,7 +70,7 @@ export async function loginAction(
     };
   }
 
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data: signInData, error } = await supabase.auth.signInWithPassword({
     email: parsed.data.email,
     password: parsed.data.password,
   });
@@ -89,9 +89,24 @@ export async function loginAction(
   const cookieStore = await cookies();
   cookieStore.delete(DEMO_COOKIE_NAME);
 
-  // Send newly signed-in users to /setup unless a specific deep link was requested
+  // Returning users with an existing saved workspace go straight to /; new users go to /setup
+  let hasSavedWorkspace = false;
+  if (signInData.user) {
+    const { data: existingWs } = await supabase
+      .from("user_workspaces")
+      .select("id")
+      .eq("user_id", signInData.user.id)
+      .limit(1)
+      .maybeSingle();
+    hasSavedWorkspace = Boolean(existingWs?.id);
+  }
+
   const destination =
-    parsed.data.redirectTo === "/" ? "/setup" : parsed.data.redirectTo;
+    parsed.data.redirectTo === "/"
+      ? hasSavedWorkspace
+        ? "/"
+        : "/setup"
+      : parsed.data.redirectTo;
   redirect(destination);
 }
 

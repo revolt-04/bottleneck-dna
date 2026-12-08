@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { checkRateLimit } from "@/lib/auth/rate-limit";
 import {
   buildWorkspaceFromRows,
   parseCsvToWorkspace,
@@ -12,7 +13,10 @@ const MAX_BODY_BYTES = 1_000_000; // 1 MB safety limit
 export async function GET() {
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
-    return NextResponse.json({ workspaces: [] }, { status: 200 });
+    return NextResponse.json(
+      { error: "Authentication service unavailable." },
+      { status: 503 }
+    );
   }
 
   const {
@@ -34,7 +38,6 @@ export async function GET() {
     .limit(5);
 
   if (error) {
-    // Gracefully return empty if table migration has not been applied yet
     return NextResponse.json({ workspaces: [], persisted: false });
   }
 
@@ -42,6 +45,35 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json(
+      { error: "Authentication service unavailable." },
+      { status: 503 }
+    );
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json(
+      { error: "Sign in required to import or save a workspace." },
+      { status: 401 }
+    );
+  }
+
+  const rate = checkRateLimit(`ws-import:${user.id}`, 20, 10 * 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      {
+        error: `Rate limit exceeded. Please wait ${rate.retryAfterSeconds} seconds before importing again.`,
+      },
+      { status: 429 }
+    );
+  }
+
   const contentLength = Number(request.headers.get("content-length") ?? "0");
   if (contentLength > MAX_BODY_BYTES) {
     return NextResponse.json(
@@ -100,22 +132,14 @@ export async function POST(request: NextRequest) {
 
   let persisted = false;
   try {
-    const supabase = await createSupabaseServerClient();
-    if (supabase) {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (user) {
-        const { error } = await supabase.from("user_workspaces").insert({
-          user_id: user.id,
-          name: parsed.workspace.name,
-          city: parsed.workspace.city,
-          source_type: sourceType,
-          dataset: parsed.workspace,
-        });
-        persisted = !error;
-      }
-    }
+    const { error } = await supabase.from("user_workspaces").insert({
+      user_id: user.id,
+      name: parsed.workspace.name,
+      city: parsed.workspace.city,
+      source_type: sourceType,
+      dataset: parsed.workspace,
+    });
+    persisted = !error;
   } catch {
     persisted = false;
   }

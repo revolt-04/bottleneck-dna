@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ChangeEvent } from "react";
 import { useWorkspace } from "@/components/workspace/workspace-provider";
@@ -84,7 +85,7 @@ function downloadFile(filename: string, content: string, mimeType: string) {
 
 export function WorkspaceSetupWizard() {
   const router = useRouter();
-  const { saveCustomWorkspace } = useWorkspace();
+  const { isAuthenticated, saveCustomWorkspace } = useWorkspace();
 
   const [tab, setTab] = useState<SetupTab>("manual");
   const [agencyName, setAgencyName] = useState("");
@@ -99,6 +100,37 @@ export function WorkspaceSetupWizard() {
   const [apiJsonText, setApiJsonText] = useState<string>(SAMPLE_JSON_TEMPLATE);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  if (!isAuthenticated) {
+    return (
+      <div className="mx-auto max-w-xl rounded-[24px] border border-[#E6E0D5] bg-white p-8 text-center shadow-[0_2px_10px_rgba(23,22,20,0.04)]">
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7A7368]">
+          Account Required
+        </p>
+        <h2 className="font-editorial mt-2 text-2xl font-semibold text-[#171614]">
+          Sign in to upload your agency&apos;s data
+        </h2>
+        <p className="mt-2 text-sm text-[#5E584F]">
+          You are currently browsing in Demo Mode. Create an account or sign in
+          to import your own tasks, CSV/JSON exports, or API payloads.
+        </p>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <Link
+            href="/signup"
+            className="rounded-full bg-[#171614] px-5 py-2.5 text-xs font-semibold text-[#FAF8F4] hover:bg-[#2F2D29]"
+          >
+            Create account
+          </Link>
+          <Link
+            href="/login"
+            className="rounded-full border border-[#DDD6C8] bg-white px-5 py-2.5 text-xs font-semibold text-[#171614] hover:bg-[#F4F0E8]"
+          >
+            Sign in
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];

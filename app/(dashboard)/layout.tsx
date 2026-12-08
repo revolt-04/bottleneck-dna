@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { WorkspaceProvider } from "@/components/workspace/workspace-provider";
@@ -11,6 +13,9 @@ export default async function DashboardLayout({
 }: {
   children: ReactNode;
 }) {
+  const cookieStore = await cookies();
+  const isDemoSession = cookieStore.get("bottleneck_dna_demo")?.value === "1";
+
   let isAuthenticated = false;
   let userId: string | null = null;
   let userDisplayName = "Demo Guest";
@@ -64,6 +69,11 @@ export default async function DashboardLayout({
     }
   } catch {
     // Gracefully fall back if Supabase is unavailable
+  }
+
+  // Defense-in-depth gate: must be either authenticated OR explicitly in Demo Mode
+  if (!isAuthenticated && !isDemoSession) {
+    redirect("/login");
   }
 
   return (

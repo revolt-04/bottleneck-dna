@@ -206,7 +206,9 @@ export function AppShell({
               Main
             </p>
           ) : null}
-          {PRIMARY_NAV_ITEMS.map((item) => {
+          {PRIMARY_NAV_ITEMS.filter(
+            (item) => isAuthenticated || item.href !== "/setup"
+          ).map((item) => {
             const isActive =
               item.href === "/"
                 ? pathname === "/"
